@@ -1,24 +1,24 @@
 {
-  "time": "2026-12-28 11:11:24",
+  "time": "2026-12-28 11:19:23",
   "total": 667,
   "by_country": {
     "DE": 226,
     "US": 98,
-    "NL": 69,
-    "FI": 41,
-    "PL": 35,
+    "NL": 70,
+    "FI": 40,
+    "PL": 34,
     "GB": 29,
-    "CH": 27,
-    "FR": 24,
+    "CH": 26,
+    "FR": 23,
     "LV": 22,
-    "JP": 17,
-    "CA": 16,
-    "SE": 15,
-    "SG": 15,
+    "JP": 18,
+    "SG": 16,
+    "CA": 15,
+    "SE": 14,
     "KR": 10,
+    "HK": 9,
     "RU": 8,
-    "HK": 7,
-    "IN": 5,
+    "IN": 6,
     "BR": 2,
     "TW": 1
   },
@@ -44,12 +44,12 @@
       "error": null
     },
     "bestcf_domains": {
-      "fetched": 66,
+      "fetched": 64,
       "added": 18,
       "error": null,
       "domains": 72
     }
   },
   "written": true,
-  "existing": 0
+  "existing": 667
 }
