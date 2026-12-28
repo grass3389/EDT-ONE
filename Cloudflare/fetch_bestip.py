@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """优选IP生成器(新加坡 Bemby 口径): 入口优先亚洲低延迟, 出口地区由 region+ProxyIP 池决定。
 
+入口地区自动跟随 ProxyIP 出口池: 出口池新增/消失地区, 入口自动增删,
+不用再手动改配额表。限制: 单地区配额不超过出口池数量、硬上限 22,
+总配额上限 220, 新地区按大洲给默认配额; 出口池读不到时回退内置配额表。
 不再追求入口地区=出口地区。bestip.txt 按新加坡出发适用性排序配额:
   亚洲 SG/HK/JP/KR/TW/MY/IN 大配额, 美欧只作备份小配额。
 来源优先级(同地区内靠前优先, 去重):
@@ -21,12 +24,37 @@ from pathlib import Path
 UA = {"User-Agent": "Mozilla/5.0"}
 ROOT = Path(__file__).resolve().parent
 CM_URL = "https://zip.cm.edu.kg/all.txt"
-NAMES = {"DE":"德国","US":"美国","NL":"荷兰","FI":"芬兰","PL":"波兰","GB":"英国","CH":"瑞士","FR":"法国","LV":"拉脱维亚","CA":"加拿大","JP":"日本","SG":"新加坡","SE":"瑞典","KR":"韩国","HK":"香港","RU":"俄罗斯","IN":"印度","BR":"巴西","TW":"台湾","MY":"马来西亚"}
+NAMES = {"DE":"德国","US":"美国","NL":"荷兰","FI":"芬兰","PL":"波兰","GB":"英国","CH":"瑞士","FR":"法国","LV":"拉脱维亚","CA":"加拿大","JP":"日本","SG":"新加坡","SE":"瑞典","KR":"韩国","HK":"香港","RU":"俄罗斯","IN":"印度","BR":"巴西","TW":"台湾","MY":"马来西亚","AU":"澳大利亚","NZ":"新西兰","ID":"印度尼西亚","TH":"泰国","VN":"越南","PH":"菲律宾","IT":"意大利","ES":"西班牙","PT":"葡萄牙","AT":"奥地利","CZ":"捷克","RO":"罗马尼亚","IE":"爱尔兰","BE":"比利时","DK":"丹麦","NO":"挪威","MX":"墨西哥","AR":"阿根廷","CL":"智利","ZA":"南非","AE":"阿联酋","TR":"土耳其","UA":"乌克兰","HU":"匈牙利","GR":"希腊","IL":"以色列"}
 # 新加坡出发配额: 亚洲大配额, 美欧备份
 QUOTA = OrderedDict([("SG",22),("HK",22),("JP",22),("KR",16),("TW",16),("MY",12),("IN",12),
                      ("US",12),("DE",9),("NL",9),("GB",7),("FR",6),("FI",6),("PL",6),
                      ("CH",5),("LV",5),("SE",5),("CA",5),("RU",4),("BR",2)])
 ASIA = ["SG","HK","JP","KR","TW","MY","IN"]
+ASIA_PAC = set(ASIA) | {"AU","NZ","ID","TH","VN","PH"}
+EUROPE = {"DE","NL","FI","PL","GB","CH","FR","LV","SE","RU","IT","ES","PT","AT","CZ","RO","IE","BE","DK","NO","UA","HU","GR"}
+MAX_PER_REGION = 22   # 单地区入口硬上限
+MAX_TOTAL = 220       # 入口总配额上限
+ACTIVE = dict(QUOTA)  # 本轮生效配额, fetch_bestip 里按出口池重算
+
+def active_quota(counts):
+    """入口地区自动跟随出口池, 并加限制。counts 为空时回退内置配额。"""
+    if not counts:
+        return OrderedDict(QUOTA), "fallback"
+    quota = {}
+    for cc, exit_n in counts.items():
+        if cc not in NAMES or exit_n < 1:
+            continue
+        tier = QUOTA.get(cc, 12 if cc in ASIA_PAC else 6 if cc in EUROPE else 5)
+        quota[cc] = max(1, min(tier, MAX_PER_REGION, exit_n))
+    # 总量限制: 超限先削非亚洲、出口少的地区, 最低保留 2 (出口不足时保留出口数)
+    while sum(quota.values()) > MAX_TOTAL:
+        cand = [cc for cc in quota if quota[cc] > min(2, counts[cc])]
+        if not cand:
+            break
+        cc = min(cand, key=lambda c: (c in ASIA_PAC, counts[c]))
+        quota[cc] -= 1
+    order = sorted(quota, key=lambda c: (c not in ASIA_PAC, -quota[c], -counts[c], c))
+    return OrderedDict((cc, quota[cc]) for cc in order), "follow-exit-pool"
 SENTINEL = {"162.159.197.1","162.159.198.1"}
 CDNGOGO = "https://raw.githubusercontent.com/cdngogo/CFIP/refs/heads/main/best_ips.txt"
 BIGSHARK = "https://raw.githubusercontent.com/bigshark1024/cfip/refs/heads/main/best_ips.txt"
@@ -67,7 +95,7 @@ def parse_cc(remark):
     return None
 
 def add(groups, seen, cc, ip, port, source):
-    if cc not in QUOTA or not valid(ip, port) or ip in SENTINEL:
+    if cc not in ACTIVE or not valid(ip, port) or ip in SENTINEL:
         return False
     key = (ip, int(port))
     if key in seen:
@@ -77,7 +105,10 @@ def add(groups, seen, cc, ip, port, source):
     return True
 
 def fetch_bestip(now):
-    groups = {cc: [] for cc in QUOTA}   # cc -> [(ip,port,source)] 按优先级
+    global ACTIVE
+    counts = proxyip_counts()
+    ACTIVE, quota_mode = active_quota(counts)
+    groups = {cc: [] for cc in ACTIVE}   # cc -> [(ip,port,source)] 按优先级
     seen, src_stats = set(), {}
     def run(name, fn):
         try:
@@ -126,12 +157,12 @@ def fetch_bestip(now):
     run("tiancheng2", tiancheng); run("us_official", us_official)
     # CM 底座补足
     text = get(CM_URL)
-    cm = {cc: [] for cc in QUOTA}; total = 0
+    cm = {cc: [] for cc in ACTIVE}; total = 0
     for line in text.splitlines():
         m = LINE.match(line.strip())
         if not m: continue
         total += 1
-        cc = m.group(3).strip().upper()[:2]
+        cc = parse_cc(m.group(3))
         if cc in cm and valid(m.group(1), m.group(2)) and (m.group(1), int(m.group(2))) not in seen:
             cm[cc].append((m.group(1), int(m.group(2))))
     filtered = sum(len(v) for v in groups.values()) + sum(len(v) for v in cm.values())
@@ -139,9 +170,8 @@ def fetch_bestip(now):
         raise RuntimeError(f"filtered too few: {filtered}")
     seed = now.strftime("%Y%m%d") + str(now.hour // 6)
     rng = random.Random(seed)
-    counts = proxyip_counts()
     sampled, full, stats = [], [], {}
-    for cc, quota in QUOTA.items():
+    for cc, quota in ACTIVE.items():
         prio = groups[cc]
         cm_items = sorted(set(cm[cc]))
         rng.shuffle(cm_items)
@@ -154,10 +184,13 @@ def fetch_bestip(now):
         stats[cc] = {"full": len(merged), "picked": len(pick), "quota": quota,
                      "proxyip": counts.get(cc, 0),
                      "sources": dict(Counter(s for _,_,s in pick))}
-    (ROOT / "bestip.txt").write_text("\n".join(sampled) + "\n", encoding="utf-8")
-    (ROOT / "bestip-all.txt").write_text("\n".join(full) + "\n", encoding="utf-8")
+    for name, rows in (("bestip.txt", sampled), ("bestip-all.txt", full)):
+        tmp = ROOT / (name + ".tmp")
+        tmp.write_text("\n".join(rows) + "\n", encoding="utf-8")
+        tmp.replace(ROOT / name)
     return {"upstream_total": total, "filtered": filtered, "picked": len(sampled),
-            "sources": src_stats, "by_region": stats}
+            "quota_mode": quota_mode, "quota_total": sum(ACTIVE.values()),
+            "regions": list(ACTIVE), "sources": src_stats, "by_region": stats}
 
 def fetch_domains():
     out = []
@@ -170,9 +203,11 @@ def fetch_domains():
     return {"total": len(out)}
 
 def write_docs(now, region, domains):
+    if region is None and (ROOT / "README.md").exists():
+        return  # 入口抓取失败保留旧统计, 不重写成无地区表版本
     lines = ["# 优选IP生成器", "", f"更新于 {now.strftime('%Y-%m-%d %H:%M:%S')}", ""]
     if region:
-        lines += [f"## 入口优选 bestip.txt（新加坡口径：亚洲优先，共 {region['picked']} 个）", ""]
+        lines += [f"## 入口优选 bestip.txt（新加坡口径：亚洲优先，地区自动跟随出口池，共 {region['picked']} 个）", ""]
         for cc, s in region["by_region"].items():
             lines.append(f"- {flag(cc)}{NAMES[cc]} 优选 {s['picked']}/{s['full']} · ProxyIP {s['proxyip']}")
         lines.append("")

@@ -1,8 +1,9 @@
 name: fetch-bestip
 on:
   schedule:
-    # 北京时间每天 08:30/13:30，CM 中转库更新后抓取
-    - cron: "30 0,5 * * *"
+    # 北京时间每天 06:30/13:30，优选在 ProxyIP 脚本(05:30/12:30)后 1 小时跑，
+    # 入口地区跟随最新出口池，两脚本错开不撞 concurrency 队列
+    - cron: "30 5,22 * * *"
   workflow_dispatch:
 permissions:
   contents: write

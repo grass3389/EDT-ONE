@@ -166,6 +166,7 @@ LIGHT_TOTAL = 60
 _bj = datetime.now(timezone(timedelta(hours=8)))
 _mode = os.environ.get("PROXYIP_VERIFY_MODE", "auto").strip().lower()
 FULL_VERIFY = _mode == "full" or (_mode != "light" and 4 <= _bj.hour < 8)
+_pool_snapshot = dict(pool)
 try:
     import hashlib
     seed_candidates = {}   # (ip, port) -> cc
@@ -216,7 +217,8 @@ try:
                       if denylist.get(k, ("",))[0] != v[0]}
 
     # TLS/连接自动剔除阈值 (检测接口探针口径, 相对值):
-    # connect/tls/http 任一超时、无响应、TLS 错误、状态非 200 即不通过。
+    # tls/http 缺失或超时、无响应、TLS 错误、状态非 200 即不通过;
+    # connect_ms 若返回则同样限时, 缺失不单独判失败。
     CONNECT_MAX_MS = 2000
     TLS_MAX_MS = 2000
     HTTP_MAX_MS = 3000
@@ -283,7 +285,7 @@ try:
             if cc in SMALL:
                 small_candidates.setdefault((ip, port), cc)
         verified = verify_batch(list(small_candidates.items()))
-        if len(verified) < 20:
+        if small_candidates and len(verified) < len(small_candidates) * 0.5:
             raise RuntimeError(f"small-pool verify too few: {len(verified)}/{len(small_candidates)}")
         verified_ips = {r[0] for r in verified}
         removed = 0
@@ -324,7 +326,7 @@ try:
             if cc in REVERIFY:
                 us_candidates.setdefault((ip, port), cc)
         verified = verify_batch(list(us_candidates.items()))
-        if len(verified) < 20:
+        if us_candidates and len(verified) < len(us_candidates) * 0.5:
             raise RuntimeError(f"US verify too few: {len(verified)}/{len(us_candidates)}")
         verified_ips = {r[0] for r in verified}
         removed = 0
@@ -421,7 +423,14 @@ try:
                 st["checked"] += take
             if not batch:
                 break
-            for ip, cc, port, tls_ms, http_ms in verify_batch(batch):
+            if total_checked + sum(st["checked"] for st in state.values()) > 4000:
+                break  # 全量轮全局检测上限, 防候选爆炸
+            _failed_before = dict(failed_map)
+            _results = verify_batch(batch)
+            if len(batch) >= 50 and not _results:
+                failed_map.clear(); failed_map.update(_failed_before)
+                break  # 整批零通过判定检测接口故障, 不误封黑名单
+            for ip, cc, port, tls_ms, http_ms in _results:
                 st = state[cc]
                 st["verified"] += 1
                 if st["added"] < st["need"] and ip not in pool:
@@ -479,7 +488,7 @@ try:
     # 6c) 全量档回写种子: 验过失败的删除, 验过通过的收录, 没验到的保留
     seed_size = len(seed_candidates)
     if not FULL_VERIFY and verified_map:
-        merged = dict(seed_candidates)
+        merged = {k: v for k, v in seed_candidates.items() if k not in failed_map}
         merged.update(verified_map)
         rows = [{"cc": cc, "ip": ip, "port": port}
                 for (ip, port), cc in sorted(merged.items(), key=lambda kv: (kv[1], kv[0][0], kv[0][1]))]
@@ -499,9 +508,6 @@ try:
     new_denylist = {k: v for k, v in denylist.items() if k not in verified_map}
     for key, cc in failed_map.items():
         new_denylist[key] = (cc, today)
-    for key in list(new_denylist):
-        if key in verified_map:
-            del new_denylist[key]
     rows = [{"cc": cc, "ip": ip, "port": port, "date": date}
             for (ip, port), (cc, date) in sorted(new_denylist.items(),
                                                  key=lambda kv: (kv[1][0], kv[0][0], kv[0][1]))]
@@ -516,6 +522,7 @@ try:
                              "target": TARGET, "east_target": EAST_TARGET, "by_country": detail, "error": None}
     sources["small_pool"] = sources["supplement"]
 except Exception as e:
+    pool.clear(); pool.update(_pool_snapshot)  # 补充节异常整节回滚, 不落半成品
     fail("supplement", e)
     sources["small_pool"] = sources["supplement"]
 
