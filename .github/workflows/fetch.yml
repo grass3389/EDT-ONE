@@ -15,9 +15,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: python3 fetch_proxyip.py
+      - run: python3 fetch_bestip.py
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add proxyip.txt last_run.json README.md
-          git diff --cached --quiet || git commit -m "update proxyip"
+          git add proxyip.txt last_run.json README.md bestip.txt bestip-all.txt cmin2.txt bestip_stats.json BESTIP.md
+          git diff --cached --quiet || git commit -m "update proxyip + bestip"
           git push
