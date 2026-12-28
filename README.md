@@ -19,7 +19,7 @@ Cloudflare 优选入口 IP + ProxyIP 出口池，GitHub Actions 定时抓取、�
   天诚1 分地区 + 三藏 best-cf-ip + Gslege 分地区测速 →
   Fnxa 美国官方段 + cf-ip-screener 海外测速（只补美国/加拿大）→
   自有 ProxyIP 出口池自喂入口（稀缺地区台湾/马来西亚/韩国等靠它补深度）→
-  CM 中转库补足。
+  countrymerge 大合并库（只取稀缺地区，每地区上限 400）→ CM 中转库补足。
 - 口径：每地区固定 10 个（20 地区约 200 个），亚洲地区靠前。
   入口地区不要求与出口地区一致，出口地区由 ProxyIP 池决定。
 - 地区自动跟随：入口地区以 ProxyIP 出口池为准，出口池新增/消失地区，
