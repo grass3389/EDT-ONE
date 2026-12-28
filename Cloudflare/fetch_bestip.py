@@ -10,7 +10,6 @@
   4. Fnxa 美国官方段 + cf-ip-screener 海外测速(只补 US/CA 入口备份)
   5. CM 中转IP库 https://zip.cm.edu.kg/all.txt 按地区补足配额(随机轮换)
 全量合并 -> bestip-all.txt; VPS789 域名兜底 -> domains.txt(剥哨兵行);
-CMIN2 移动优选 -> cmin2.txt(国内口径, Bemby 降级保留兼容)。
 输出格式 IP:port#国旗中文地区 CC, 兼容 EDT ADDAPI 自定义优选。
 保护: 单源失败跳过; CM 失败或总量异常保留旧 bestip 不覆盖。
 """
@@ -34,12 +33,6 @@ BIGSHARK = "https://raw.githubusercontent.com/bigshark1024/cfip/refs/heads/main/
 FNXA = "https://raw.githubusercontent.com/fnxa0524/best-cf/refs/heads/main/best-cf-ipv4.txt"
 SCREENER = "https://raw.githubusercontent.com/200111226011qw-debug/cf-ip-screener/refs/heads/main/result/clean-ips.txt"
 VPS789 = "https://bestcf.pages.dev/vps789/top20.txt"
-CMIN2_SOURCES = [
-    ("090227-cmcc", "https://090227.pages.dev/bestcf?isp=cmcc&ips=50", None),
-    ("wetest-mobile", "https://bestcf.pages.dev/wetest/ipv4.txt", "移动"),
-    ("cfyes-mobile", "https://bestcf.pages.dev/cfyes/ipv4.txt", "移动"),
-    ("ss-mobile", "https://raw.githubusercontent.com/svip-s/cloudflare_ip/refs/heads/main/best_ips.txt", None),
-]
 LINE = re.compile(r"^(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})#?(.*)$")
 CC_RE = re.compile(r"\b([A-Z]{2})\b")
 
@@ -176,28 +169,7 @@ def fetch_domains():
     (ROOT / "domains.txt").write_text("\n".join(out) + "\n", encoding="utf-8")
     return {"total": len(out)}
 
-def fetch_cmin2():
-    seen, out, sources = set(), [], {}
-    for name, url, must in CMIN2_SOURCES:
-        try: text = get(url)
-        except Exception as e:
-            sources[name] = {"fetched": 0, "added": 0, "error": str(e)[:120]}; continue
-        fetched = added = 0
-        for line in text.splitlines():
-            m = LINE.match(line.strip())
-            if not m: continue
-            ip, port, remark = m.groups(); remark = remark.strip()
-            if (must and must not in remark) or not valid(ip, port): continue
-            fetched += 1
-            if (ip, int(port)) in seen: continue
-            seen.add((ip, int(port)))
-            out.append(f"{ip}:{port}#CMIN2移动 {re.sub(r'\s+',' ',remark)[:60]}".rstrip()); added += 1
-        sources[name] = {"fetched": fetched, "added": added, "error": None}
-    if len(out) < 10: raise RuntimeError(f"cmin2 too few: {len(out)}")
-    (ROOT / "cmin2.txt").write_text("\n".join(out) + "\n", encoding="utf-8")
-    return {"total": len(out), "sources": sources}
-
-def write_docs(now, region, domains, cmin2):
+def write_docs(now, region, domains):
     lines = ["# 优选IP生成器", "", f"更新于 {now.strftime('%Y-%m-%d %H:%M:%S')}", ""]
     if region:
         lines += [f"## 入口优选 bestip.txt（新加坡口径：亚洲优先，共 {region['picked']} 个）", ""]
@@ -206,22 +178,19 @@ def write_docs(now, region, domains, cmin2):
         lines.append("")
     if domains:
         lines += [f"## 域名兜底 domains.txt（共 {domains['total']} 个）", ""]
-    if cmin2:
-        lines += [f"## CMIN2 移动优选 cmin2.txt（共 {cmin2['total']} 个）", ""]
     (ROOT / "README.md").write_text("\n".join(lines), encoding="utf-8")
 
 def main():
     now = datetime.now(timezone(timedelta(hours=8)))
-    result = {"time": now.strftime("%Y-%m-%d %H:%M:%S"), "region": None, "domains": None, "cmin2": None, "errors": {}}
-    for key, fn in (("region", lambda: fetch_bestip(now)), ("domains", fetch_domains), ("cmin2", fetch_cmin2)):
+    result = {"time": now.strftime("%Y-%m-%d %H:%M:%S"), "region": None, "domains": None, "errors": {}}
+    for key, fn in (("region", lambda: fetch_bestip(now)), ("domains", fetch_domains)):
         try: result[key] = fn()
         except Exception as e: result["errors"][key] = str(e)[:200]
-    write_docs(now, result["region"], result["domains"], result["cmin2"])
+    write_docs(now, result["region"], result["domains"])
     (ROOT / "bestip_stats.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({k: result[k] for k in ("time","errors")}, ensure_ascii=False))
     if result["region"]: print("bestip picked", result["region"]["picked"], result["region"]["sources"])
     if result["domains"]: print("domains", result["domains"]["total"])
-    if result["cmin2"]: print("cmin2", result["cmin2"]["total"])
     return 0
 
 if __name__ == "__main__":
