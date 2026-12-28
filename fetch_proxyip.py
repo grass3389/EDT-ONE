@@ -31,6 +31,18 @@ def get(url, timeout=30, retries=3):
 def valid_ip(ip):
     return bool(IPV4.match(ip or "")) and all(int(x) <= 255 for x in ip.split("."))
 
+
+NAMES = {"DE":"德国","US":"美国","NL":"荷兰","FI":"芬兰","PL":"波兰","GB":"英国","CH":"瑞士","FR":"法国","LV":"拉脱维亚","CA":"加拿大","JP":"日本","SG":"新加坡","SE":"瑞典","KR":"韩国","HK":"香港","RU":"俄罗斯","IN":"印度","BR":"巴西","TW":"台湾","AU":"澳大利亚","IT":"意大利","ES":"西班牙","PT":"葡萄牙","AT":"奥地利","CZ":"捷克","RO":"罗马尼亚","UN":"未知"}
+def flag(cc):
+    return "".join(chr(0x1F1E6 + ord(c) - 65) for c in cc) if len(cc)==2 and cc.isalpha() else "🌐"
+def write_readme(stats):
+    lines = ["# ProxyIP", "", f"共 {stats['total']} 个 · 更新于 {stats['time']} (Asia/Shanghai)", ""]
+    for cc, n in stats["by_country"].items():
+        lines.append(f"- {flag(cc)}{NAMES.get(cc, cc)} {n}")
+    lines.append("")
+    path = STATS.parent / "README.md"
+    path.write_text("\n".join(lines), encoding="utf-8")
+
 pool = {}          # ip -> country
 sources = {}       # name -> {fetched, added, error}
 
@@ -141,6 +153,7 @@ if ok:
     tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
     tmp.replace(OUT)
     stats["written"] = True
+    write_readme(stats)
 STATS.parent.mkdir(parents=True, exist_ok=True)
 STATS.write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
 print(json.dumps(stats, ensure_ascii=False))
