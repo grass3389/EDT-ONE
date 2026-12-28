@@ -1,50 +1,19 @@
-# ProxyIP
+# velorix8472
 
-共 651 个 · 更新于 2026-12-28 12:59:34 (Asia/Shanghai)
+每 6 小时自动抓取一次（北京时间 00/06/12/18）。
 
-每 6 小时自动抓取一次（4 个 ProxyIP 源 + bestcf 域名检测出口，去重合并）。
+## 文件夹
 
-- 🇩🇪德国 212
-- 🇺🇸美国 91
-- 🇳🇱荷兰 68
-- 🇫🇮芬兰 40
-- 🇵🇱波兰 35
-- 🇫🇷法国 29
-- 🇬🇧英国 29
-- 🇨🇭瑞士 25
-- 🇱🇻拉脱维亚 22
-- 🇨🇦加拿大 17
-- 🇯🇵日本 17
-- 🇸🇬新加坡 16
-- 🇸🇪瑞典 14
-- 🇰🇷韩国 10
-- 🇭🇰香港 9
-- 🇷🇺俄罗斯 9
-- 🇮🇳印度 4
-- 🇧🇷巴西 2
-- 🇹🇼台湾 1
-- 🇲🇾MY 1
+- [`proxyip/`](proxyip/) — ProxyIP 抓取去重：`proxyip.txt` 清单、国旗地区统计（proxyip/README.md）、抓取脚本
+- [`Cloudflare/`](Cloudflare/) — Cloudflare 优选 IP 生成器：`bestip.txt` 地区优选、`bestip-all.txt` 全量、`cmin2.txt` 移动优选、统计（Cloudflare/README.md）、生成脚本
 
-## 优选IP（bestip.txt / cmin2.txt）
+## 直达链接
 
-每地区 10 个共 185 个，CMIN2 移动 51 个 · 更新于 2026-12-28 12:59:34 (Asia/Shanghai)，格式 IP:port#备注，兼容 CMIN2/ADDAPI。
+```
+https://raw.githubusercontent.com/grass3389/velorix8472/main/proxyip/proxyip.txt
+https://raw.githubusercontent.com/grass3389/velorix8472/main/Cloudflare/bestip.txt
+https://raw.githubusercontent.com/grass3389/velorix8472/main/Cloudflare/bestip-all.txt
+https://raw.githubusercontent.com/grass3389/velorix8472/main/Cloudflare/cmin2.txt
+```
 
-- 🇩🇪德国 10
-- 🇺🇸美国 10
-- 🇳🇱荷兰 10
-- 🇫🇮芬兰 10
-- 🇵🇱波兰 10
-- 🇫🇷法国 10
-- 🇬🇧英国 10
-- 🇨🇭瑞士 10
-- 🇱🇻拉脱维亚 10
-- 🇨🇦加拿大 10
-- 🇯🇵日本 10
-- 🇸🇬新加坡 10
-- 🇸🇪瑞典 10
-- 🇰🇷韩国 10
-- 🇭🇰香港 10
-- 🇷🇺俄罗斯 10
-- 🇮🇳印度 10
-- 🇧🇷巴西 5
-- 🇹🇼台湾 10
+根目录 `proxyip.txt` 是 `proxyip/proxyip.txt` 的自动镜像，供现有 Worker 拉取 REGIONS 用，内容一致。

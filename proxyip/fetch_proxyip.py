@@ -11,8 +11,8 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 UA = {"User-Agent": "Mozilla/5.0"}
-OUT = Path(os.environ.get("PROXYIP_OUT", "proxyip.txt"))
-STATS = Path(os.environ.get("PROXYIP_STATS", "last_run.json"))
+OUT = Path(os.environ.get("PROXYIP_OUT", "proxyip/proxyip.txt"))
+STATS = Path(os.environ.get("PROXYIP_STATS", "proxyip/last_run.json"))
 IPV4 = re.compile(r"^(?:\d{1,3}\.){3}\d{1,3}$")
 
 def get(url, timeout=30, retries=3):

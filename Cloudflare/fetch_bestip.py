@@ -8,7 +8,7 @@
   - CMIN2(移动精品网)优选: 090227 cmcc / WeTest移动 / CFYes移动 / SS移动
     合并去重 -> cmin2.txt
 输出格式统一 IP:port#备注, 可直接填 EDT 的 ADDAPI / 优选订阅生成。
-统计 -> bestip_stats.json, 说明 -> BESTIP.md, README 追加统计段。
+统计 -> bestip_stats.json, 说明 -> Cloudflare/README.md。
 保护: 源失败或数量异常时保留旧文件不覆盖, 退出码 0 不阻断 proxyip 提交。
 """
 import json, random, re, sys, urllib.request
@@ -42,11 +42,11 @@ def valid(ip, port):
 
 def proxyip_regions():
     """proxyip.txt 地区按数量降序; 本地无文件时拉仓库 raw。"""
-    p = ROOT / "proxyip.txt"
+    p = ROOT.parent / "proxyip" / "proxyip.txt"
     if p.exists():
         text = p.read_text(encoding="utf-8", errors="replace")
     else:
-        text = get("https://raw.githubusercontent.com/grass3389/velorix8472/main/proxyip.txt")
+        text = get("https://raw.githubusercontent.com/grass3389/velorix8472/main/proxyip/proxyip.txt")
     counts = Counter()
     for line in text.splitlines():
         if "|" in line:
@@ -135,19 +135,7 @@ def write_docs(now, region_stats, cmin2_stats):
         for name, s in cmin2_stats["sources"].items():
             lines.append(f"- {name}: 抓取 {s['fetched']} 新增 {s['added']}" + (f"（{s['error']}）" if s["error"] else ""))
         lines.append("")
-    (ROOT / "BESTIP.md").write_text("\n".join(lines), encoding="utf-8")
-    # README 追加段 (fetch_proxyip.py 每轮重写 README, 这里在其后追加, 不会重复)
-    readme = ROOT / "README.md"
-    if readme.exists() and region_stats:
-        sec = ["", "## 优选IP（bestip.txt / cmin2.txt）", "",
-               f"每地区 {PER_REGION} 个共 {region_stats['picked']} 个"
-               + (f"，CMIN2 移动 {cmin2_stats['total']} 个" if cmin2_stats else "")
-               + f" · 更新于 {now.strftime('%Y-%m-%d %H:%M:%S')} (Asia/Shanghai)，格式 IP:port#备注，兼容 CMIN2/ADDAPI。", ""]
-        for cc, s in region_stats["by_region"].items():
-            sec.append(f"- {flag(cc)}{NAMES.get(cc, cc)} {s['picked']}")
-        text = readme.read_text(encoding="utf-8")
-        if "## 优选IP" not in text:
-            readme.write_text(text.rstrip() + "\n" + "\n".join(sec) + "\n", encoding="utf-8")
+    (ROOT / "README.md").write_text("\n".join(lines), encoding="utf-8")
 
 def main():
     now = datetime.now(timezone(timedelta(hours=8)))
