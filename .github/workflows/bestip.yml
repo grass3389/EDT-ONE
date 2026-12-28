@@ -1,8 +1,8 @@
 name: fetch-bestip
 on:
   schedule:
-    # 北京时间每天 08:30 (UTC 00:30)，CM 中转库 08:00 更新后抓取
-    - cron: "30 0 * * *"
+    # 北京时间每天 08:30/13:30，CM 中转库更新后抓取
+    - cron: "30 0,5 * * *"
   workflow_dispatch:
 permissions:
   contents: write
