@@ -1,7 +1,8 @@
 # EDT-ONE
 
-仅限个人特殊用途，并不适合日常使用。
 Cloudflare 优选入口 IP + ProxyIP 出口池，GitHub Actions 定时抓取、验证、提交。
+
+仅限个人特殊用途，并不适合日常使用。
 
 ## 目录
 
