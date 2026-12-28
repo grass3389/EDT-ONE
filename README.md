@@ -1,7 +1,5 @@
 # velorix8472
 
-每 6 小时自动抓取一次（北京时间 00/06/12/18）。
-
 ## Cloudflare 优选IP
 
 - [`Cloudflare/`](Cloudflare/) — 优选 IP 生成器：`bestip.txt` 地区优选、`bestip-all.txt` 全量、`cmin2.txt` 移动优选、国旗地区统计（Cloudflare/README.md）、生成脚本
