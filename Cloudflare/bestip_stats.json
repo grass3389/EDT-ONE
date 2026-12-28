@@ -1,8 +1,8 @@
 {
-  "time": "2026-12-29 00:02:00",
+  "time": "2026-12-29 00:03:50",
   "region": {
     "upstream_total": 6054,
-    "filtered": 6092,
+    "filtered": 7324,
     "picked": 193,
     "quota_mode": "follow-exit-pool",
     "quota_total": 200,
@@ -48,10 +48,21 @@
         "added": 72
       },
       "us_official": {
-        "added": 69
+        "added": 67
       },
       "proxyip_pool": {
         "added": 1187
+      },
+      "countrymerge": {
+        "added": 1237,
+        "by_region": {
+          "HK": 400,
+          "IN": 45,
+          "KR": 325,
+          "MY": 20,
+          "RU": 47,
+          "TW": 400
+        }
       }
     },
     "by_region": {
@@ -66,7 +77,7 @@
         }
       },
       "SG": {
-        "full": 285,
+        "full": 284,
         "picked": 10,
         "quota": 10,
         "proxyip": 100,
@@ -76,17 +87,17 @@
         }
       },
       "HK": {
-        "full": 91,
+        "full": 491,
         "picked": 10,
         "quota": 10,
         "proxyip": 68,
         "sources": {
-          "bigshark": 2,
-          "tiancheng2": 8
+          "bigshark": 3,
+          "tiancheng2": 7
         }
       },
       "KR": {
-        "full": 85,
+        "full": 410,
         "picked": 10,
         "quota": 10,
         "proxyip": 63,
@@ -96,18 +107,18 @@
         }
       },
       "TW": {
-        "full": 55,
+        "full": 455,
         "picked": 10,
         "quota": 10,
         "proxyip": 53,
         "sources": {
           "bigshark": 3,
-          "tiancheng2": 2,
-          "tiancheng1": 5
+          "tiancheng2": 3,
+          "tiancheng1": 4
         }
       },
       "IN": {
-        "full": 42,
+        "full": 87,
         "picked": 10,
         "quota": 10,
         "proxyip": 40,
@@ -118,7 +129,7 @@
         }
       },
       "MY": {
-        "full": 14,
+        "full": 34,
         "picked": 10,
         "quota": 10,
         "proxyip": 10,
@@ -150,7 +161,7 @@
         }
       },
       "US": {
-        "full": 1123,
+        "full": 1117,
         "picked": 10,
         "quota": 10,
         "proxyip": 65,
@@ -226,7 +237,7 @@
         }
       },
       "CA": {
-        "full": 67,
+        "full": 69,
         "picked": 10,
         "quota": 10,
         "proxyip": 52,
@@ -235,7 +246,7 @@
         }
       },
       "RU": {
-        "full": 28,
+        "full": 75,
         "picked": 10,
         "quota": 10,
         "proxyip": 23,
@@ -255,15 +266,16 @@
       }
     },
     "verify": {
-      "tested": 377,
-      "passed": 358,
+      "tested": 383,
+      "passed": 362,
       "reasons": {
-        "loc-ok": 318,
+        "loc-ok": 320,
         "TimeoutError": 8,
         "SSLError": 1,
         "status=200": 5,
         "SSLCertVerificationError": 5,
-        "official": 40
+        "ConnectionRefusedError": 2,
+        "official": 42
       }
     }
   },
