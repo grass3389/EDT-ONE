@@ -2,7 +2,7 @@
 """优选IP生成器(新加坡 Bemby 口径): 入口优先亚洲低延迟, 出口地区由 region+ProxyIP 池决定。
 
 不再追求入口地区=出口地区。bestip.txt 按新加坡出发适用性排序配额:
-  亚洲 SG/HK/JP/KR/TW/IN 大配额, 美欧只作备份小配额。
+  亚洲 SG/HK/JP/KR/TW/MY/IN 大配额, 美欧只作备份小配额。
 来源优先级(同地区内靠前优先, 去重):
   1. Cdngogo 带测速(过滤延迟>300ms/非443)
   2. Bigshark 分地区
@@ -21,12 +21,12 @@ from pathlib import Path
 UA = {"User-Agent": "Mozilla/5.0"}
 ROOT = Path(__file__).resolve().parent
 CM_URL = "https://zip.cm.edu.kg/all.txt"
-NAMES = {"DE":"德国","US":"美国","NL":"荷兰","FI":"芬兰","PL":"波兰","GB":"英国","CH":"瑞士","FR":"法国","LV":"拉脱维亚","CA":"加拿大","JP":"日本","SG":"新加坡","SE":"瑞典","KR":"韩国","HK":"香港","RU":"俄罗斯","IN":"印度","BR":"巴西","TW":"台湾"}
+NAMES = {"DE":"德国","US":"美国","NL":"荷兰","FI":"芬兰","PL":"波兰","GB":"英国","CH":"瑞士","FR":"法国","LV":"拉脱维亚","CA":"加拿大","JP":"日本","SG":"新加坡","SE":"瑞典","KR":"韩国","HK":"香港","RU":"俄罗斯","IN":"印度","BR":"巴西","TW":"台湾","MY":"马来西亚"}
 # 新加坡出发配额: 亚洲大配额, 美欧备份
-QUOTA = OrderedDict([("SG",22),("HK",22),("JP",22),("KR",16),("TW",16),("IN",12),
+QUOTA = OrderedDict([("SG",22),("HK",22),("JP",22),("KR",16),("TW",16),("MY",12),("IN",12),
                      ("US",12),("DE",9),("NL",9),("GB",7),("FR",6),("FI",6),("PL",6),
                      ("CH",5),("LV",5),("SE",5),("CA",5),("RU",4),("BR",2)])
-ASIA = ["SG","HK","JP","KR","TW","IN"]
+ASIA = ["SG","HK","JP","KR","TW","MY","IN"]
 SENTINEL = {"162.159.197.1","162.159.198.1"}
 CDNGOGO = "https://raw.githubusercontent.com/cdngogo/CFIP/refs/heads/main/best_ips.txt"
 BIGSHARK = "https://raw.githubusercontent.com/bigshark1024/cfip/refs/heads/main/best_ips.txt"
