@@ -1,27 +1,28 @@
 {
-  "time": "2026-12-28 13:44:59",
-  "total": 648,
+  "time": "2026-12-28 17:20:43",
+  "total": 750,
   "by_country": {
-    "DE": 211,
-    "US": 91,
+    "DE": 212,
+    "US": 92,
     "NL": 68,
-    "FI": 39,
+    "TW": 54,
+    "FI": 41,
+    "IN": 41,
     "PL": 36,
-    "GB": 30,
     "FR": 28,
+    "GB": 28,
     "CH": 25,
     "LV": 22,
-    "JP": 17,
     "CA": 16,
-    "SE": 15,
     "SG": 15,
-    "KR": 10,
+    "SE": 14,
+    "MY": 13,
+    "JP": 12,
+    "UN": 10,
+    "KR": 9,
     "RU": 9,
-    "HK": 8,
-    "IN": 4,
-    "BR": 2,
-    "TW": 1,
-    "MY": 1
+    "HK": 3,
+    "BR": 2
   },
   "sources": {
     "xgonce": {
@@ -45,12 +46,19 @@
       "error": null
     },
     "bestcf_domains": {
-      "fetched": 67,
-      "added": 18,
+      "fetched": 64,
+      "added": 17,
       "error": null,
       "domains": 72
+    },
+    "small_pool": {
+      "fetched": 126,
+      "added": 105,
+      "verified": 112,
+      "removed_stale": 2,
+      "error": null
     }
   },
   "written": true,
-  "existing": 654
+  "existing": 648
 }
