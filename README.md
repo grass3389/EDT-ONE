@@ -19,5 +19,3 @@ https://raw.githubusercontent.com/grass3389/velorix8472/main/Cloudflare/cmin2.tx
 ```
 https://raw.githubusercontent.com/grass3389/velorix8472/main/proxyip/proxyip.txt
 ```
-
-根目录 `proxyip.txt` 是 `proxyip/proxyip.txt` 的自动镜像，供现有 Worker 拉取 REGIONS 用，内容一致。
