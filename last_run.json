@@ -1,0 +1,55 @@
+{
+  "time": "2026-12-28 11:11:24",
+  "total": 667,
+  "by_country": {
+    "DE": 226,
+    "US": 98,
+    "NL": 69,
+    "FI": 41,
+    "PL": 35,
+    "GB": 29,
+    "CH": 27,
+    "FR": 24,
+    "LV": 22,
+    "JP": 17,
+    "CA": 16,
+    "SE": 15,
+    "SG": 15,
+    "KR": 10,
+    "RU": 8,
+    "HK": 7,
+    "IN": 5,
+    "BR": 2,
+    "TW": 1
+  },
+  "sources": {
+    "xgonce": {
+      "fetched": 645,
+      "added": 580,
+      "error": null
+    },
+    "xiaobei09": {
+      "fetched": 0,
+      "added": 0,
+      "error": "no list file reachable (repo access blocked)"
+    },
+    "wshdliu": {
+      "fetched": 60,
+      "added": 59,
+      "error": null
+    },
+    "mingyu": {
+      "fetched": 10,
+      "added": 10,
+      "error": null
+    },
+    "bestcf_domains": {
+      "fetched": 66,
+      "added": 18,
+      "error": null,
+      "domains": 72
+    }
+  },
+  "written": true,
+  "existing": 0
+}
