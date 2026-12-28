@@ -2,10 +2,16 @@
 """优选IP生成器(新加坡 Bemby 口径): 入口优先亚洲低延迟, 出口地区由 region+ProxyIP 池决定。
 
 入口地区自动跟随 ProxyIP 出口池: 出口池新增/消失地区, 入口自动增删,
-不用再手动改配额表。限制: 单地区配额不超过出口池数量、硬上限 22,
-总配额上限 220, 新地区按大洲给默认配额; 出口池读不到时回退内置配额表。
-不再追求入口地区=出口地区。bestip.txt 按新加坡出发适用性排序配额:
-  亚洲 SG/HK/JP/KR/TW/MY/IN 大配额, 美欧只作备份小配额。
+不用再手动改配额表。每地区固定 10 个; 出口池读不到时回退内置地区表。
+验活: 拉取上游候选后, 脚本在 GitHub Actions runner (非 CF 出口) 直连
+候选 IP:port 做 TCP->TLS(SNI)->GET /cdn-cgi/trace, 通过才入优选池,
+失败顺位补齐到每地区 10 个。不走任何第三方检测接口, 不限量。
+  中转 IP: HTTP 200 且 trace loc 与标注地区一致;
+  官方 CF 网段 IP: 只要求 HTTP 200 (loc 为 runner 所在国, 不要求对齐)。
+  CF 官方 IP 不能用 CF 上的检测接口测 (Workers 出站连 CF 自有网段被禁,
+  会误判), ProxyIP 出口池则用 CF 接口测, 两者分开。
+防误杀: 整轮凑不满总配额一半判定 runner 出口/验活故障, 保留旧清单不覆盖。
+BESTIP_VERIFY=0 可跳过验活 (仅手动调试); BESTIP_PER_REGION 可改每地区个数。
 来源优先级(同地区内靠前优先, 去重):
   1. Cdngogo 带测速(过滤延迟>300ms/非443)
   2. Bigshark 分地区
@@ -16,7 +22,8 @@
 输出格式 IP:port#国旗中文地区 CC, 兼容 EDT ADDAPI 自定义优选。
 保护: 单源失败跳过; CM 失败或总量异常保留旧 bestip 不覆盖。
 """
-import json, random, re, sys, urllib.request
+import ipaddress, json, os, random, re, socket, ssl, sys, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from collections import Counter, OrderedDict
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -25,35 +32,22 @@ UA = {"User-Agent": "Mozilla/5.0"}
 ROOT = Path(__file__).resolve().parent
 CM_URL = "https://zip.cm.edu.kg/all.txt"
 NAMES = {"DE":"德国","US":"美国","NL":"荷兰","FI":"芬兰","PL":"波兰","GB":"英国","CH":"瑞士","FR":"法国","LV":"拉脱维亚","CA":"加拿大","JP":"日本","SG":"新加坡","SE":"瑞典","KR":"韩国","HK":"香港","RU":"俄罗斯","IN":"印度","BR":"巴西","TW":"台湾","MY":"马来西亚","AU":"澳大利亚","NZ":"新西兰","ID":"印度尼西亚","TH":"泰国","VN":"越南","PH":"菲律宾","IT":"意大利","ES":"西班牙","PT":"葡萄牙","AT":"奥地利","CZ":"捷克","RO":"罗马尼亚","IE":"爱尔兰","BE":"比利时","DK":"丹麦","NO":"挪威","MX":"墨西哥","AR":"阿根廷","CL":"智利","ZA":"南非","AE":"阿联酋","TR":"土耳其","UA":"乌克兰","HU":"匈牙利","GR":"希腊","IL":"以色列"}
-# 新加坡出发配额: 亚洲大配额, 美欧备份
-QUOTA = OrderedDict([("SG",22),("HK",22),("JP",22),("KR",16),("TW",16),("MY",12),("IN",12),
-                     ("US",12),("DE",9),("NL",9),("GB",7),("FR",6),("FI",6),("PL",6),
-                     ("CH",5),("LV",5),("SE",5),("CA",5),("RU",4),("BR",2)])
+PER_REGION = int(os.environ.get("BESTIP_PER_REGION", "10"))
+# 内置地区表 (出口池读不到时回退), 每地区 PER_REGION 个, 亚洲靠前
+QUOTA = OrderedDict((cc, PER_REGION) for cc in
+    ["SG","HK","JP","KR","TW","MY","IN","US","DE","NL","GB","FR","FI","PL",
+     "CH","LV","SE","CA","RU","BR"])
 ASIA = ["SG","HK","JP","KR","TW","MY","IN"]
 ASIA_PAC = set(ASIA) | {"AU","NZ","ID","TH","VN","PH"}
 EUROPE = {"DE","NL","FI","PL","GB","CH","FR","LV","SE","RU","IT","ES","PT","AT","CZ","RO","IE","BE","DK","NO","UA","HU","GR"}
-MAX_PER_REGION = 22   # 单地区入口硬上限
-MAX_TOTAL = 220       # 入口总配额上限
 ACTIVE = dict(QUOTA)  # 本轮生效配额, fetch_bestip 里按出口池重算
 
 def active_quota(counts):
-    """入口地区自动跟随出口池, 并加限制。counts 为空时回退内置配额。"""
+    """入口地区自动跟随出口池, 每地区固定 PER_REGION 个。counts 为空时回退内置地区表。"""
     if not counts:
         return OrderedDict(QUOTA), "fallback"
-    quota = {}
-    for cc, exit_n in counts.items():
-        if cc not in NAMES or exit_n < 1:
-            continue
-        tier = QUOTA.get(cc, 12 if cc in ASIA_PAC else 6 if cc in EUROPE else 5)
-        quota[cc] = max(1, min(tier, MAX_PER_REGION, exit_n))
-    # 总量限制: 超限先削非亚洲、出口少的地区, 最低保留 2 (出口不足时保留出口数)
-    while sum(quota.values()) > MAX_TOTAL:
-        cand = [cc for cc in quota if quota[cc] > min(2, counts[cc])]
-        if not cand:
-            break
-        cc = min(cand, key=lambda c: (c in ASIA_PAC, counts[c]))
-        quota[cc] -= 1
-    order = sorted(quota, key=lambda c: (c not in ASIA_PAC, -quota[c], -counts[c], c))
+    quota = {cc: PER_REGION for cc, n in counts.items() if cc in NAMES and n >= 1}
+    order = sorted(quota, key=lambda c: (c not in ASIA_PAC, -counts[c], c))
     return OrderedDict((cc, quota[cc]) for cc in order), "follow-exit-pool"
 SENTINEL = {"162.159.197.1","162.159.198.1"}
 CDNGOGO = "https://raw.githubusercontent.com/cdngogo/CFIP/refs/heads/main/best_ips.txt"
@@ -103,6 +97,106 @@ def add(groups, seen, cc, ip, port, source):
     seen.add(key)
     groups[cc].append((ip, int(port), source))
     return True
+
+# ---- 直连验活 (Actions runner 非 CF 出口, 不走第三方接口) ----
+TRACE_HOSTS = ("www.cloudflare.com", "one.one.one.one")
+CF_RANGES_FALLBACK = ["173.245.48.0/20","103.21.244.0/22","103.22.200.0/22",
+    "103.31.4.0/22","141.101.64.0/18","108.162.192.0/18","190.93.240.0/20",
+    "188.114.96.0/20","197.234.240.0/22","198.41.128.0/17","162.158.0.0/15",
+    "104.16.0.0/13","104.24.0.0/14","172.64.0.0/13","131.0.72.0/22"]
+_cf_nets = None
+
+def cf_nets():
+    global _cf_nets
+    if _cf_nets is None:
+        lines = CF_RANGES_FALLBACK
+        try:
+            fetched = [l.strip() for l in get("https://www.cloudflare.com/ips-v4", 15).splitlines() if "/" in l]
+            if len(fetched) >= 10:
+                lines = fetched
+        except Exception:
+            pass
+        _cf_nets = [ipaddress.ip_network(x) for x in lines]
+    return _cf_nets
+
+def is_official_cf(ip):
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return any(addr in net for net in cf_nets())
+
+def _trace_once(ip, port, host, timeout):
+    """直连 ip:port, TLS SNI=host, GET /cdn-cgi/trace。返回 (status, loc) 或抛异常。"""
+    ctx = ssl.create_default_context()
+    with socket.create_connection((ip, port), timeout=timeout) as sock:
+        sock.settimeout(timeout)
+        with ctx.wrap_socket(sock, server_hostname=host) as tls:
+            tls.settimeout(timeout)
+            tls.sendall(f"GET /cdn-cgi/trace HTTP/1.1\r\nHost: {host}\r\n"
+                        "User-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n".encode())
+            data = b""
+            while len(data) < 16384:
+                chunk = tls.recv(4096)
+                if not chunk:
+                    break
+                data += chunk
+                if b"\r\n\r\n" in data and b"loc=" in data:
+                    break
+    text = data.decode("utf-8", "replace")
+    m = re.match(r"HTTP/\S+ (\d+)", text)
+    status = int(m.group(1)) if m else 0
+    loc_m = re.search(r"(?m)^loc=([A-Z]{2})", text)
+    return status, (loc_m.group(1) if loc_m else None)
+
+def check_one(item):
+    """item=(cc, ip, port, source)。返回 (item, ok, reason, ms)。"""
+    cc, ip, port, _src = item
+    t0 = time.time()
+    official = is_official_cf(ip)
+    last = "error"
+    for host in TRACE_HOSTS:
+        try:
+            status, loc = _trace_once(ip, port, host, timeout=5)
+        except Exception as e:
+            last = type(e).__name__
+            break  # TCP/TLS 都不通, 换 SNI 无意义
+        if status == 200 and (official or loc == cc):
+            return item, True, "official" if official else "loc-ok", int((time.time()-t0)*1000)
+        last = f"status={status} loc={loc}"
+        # TLS 通但 HTTP/loc 不对, 换一个 SNI 再试
+    return item, False, last, int((time.time()-t0)*1000)
+
+def verify_pick(merged_by_cc, quota_by_cc):
+    """按优先级顺序分批并发验活, 通过才入池, 失败顺位补齐。
+    返回 (picked_by_cc, verify_stats)。"""
+    picked = {cc: [] for cc in merged_by_cc}
+    cursor = {cc: 0 for cc in merged_by_cc}
+    tested = passed = 0
+    reasons = Counter()
+    max_test_per_region = 400
+    with ThreadPoolExecutor(max_workers=96) as pool:
+        while True:
+            batch = []
+            for cc, merged in merged_by_cc.items():
+                need = quota_by_cc[cc] - len(picked[cc])
+                if need <= 0 or cursor[cc] >= min(len(merged), max_test_per_region):
+                    continue
+                take = merged[cursor[cc]:cursor[cc] + need * 2]
+                cursor[cc] += len(take)
+                batch += [(cc, ip, port, src) for ip, port, src in take]
+            if not batch:
+                break
+            for item, ok, reason, _ms in pool.map(check_one, batch):
+                tested += 1
+                reasons[reason if ok else reason.split(" ")[0]] += 1
+                if ok:
+                    passed += 1
+                    cc = item[0]
+                    if len(picked[cc]) < quota_by_cc[cc]:
+                        picked[cc].append(item[1:])
+    return picked, {"tested": tested, "passed": passed, "reasons": dict(reasons)}
+
 
 def fetch_bestip(now):
     global ACTIVE
@@ -170,15 +264,27 @@ def fetch_bestip(now):
         raise RuntimeError(f"filtered too few: {filtered}")
     seed = now.strftime("%Y%m%d") + str(now.hour // 6)
     rng = random.Random(seed)
-    sampled, full, stats = [], [], {}
-    for cc, quota in ACTIVE.items():
-        prio = groups[cc]
+    merged_by_cc = {}
+    for cc in ACTIVE:
         cm_items = sorted(set(cm[cc]))
         rng.shuffle(cm_items)
-        merged = prio + [(ip, port, "cm") for ip, port in cm_items]
+        merged_by_cc[cc] = groups[cc] + [(ip, port, "cm") for ip, port in cm_items]
+    if os.environ.get("BESTIP_VERIFY", "1") == "0":
+        picked_by_cc = {cc: merged_by_cc[cc][:ACTIVE[cc]] for cc in ACTIVE}
+        verify_stats = {"skipped": True}
+    else:
+        picked_by_cc, verify_stats = verify_pick(merged_by_cc, ACTIVE)
+        quota_total = sum(ACTIVE.values())
+        picked_total = sum(len(v) for v in picked_by_cc.values())
+        # 防误杀: 凑不满一半判定 runner 出口/验活故障, 保留旧清单
+        if picked_total < quota_total // 2:
+            raise RuntimeError(f"verify guard: picked {picked_total}/{quota_total}, "
+                               f"tested {verify_stats['tested']} passed {verify_stats['passed']}")
+    sampled, full, stats = [], [], {}
+    for cc, quota in ACTIVE.items():
+        merged, pick = merged_by_cc[cc], picked_by_cc[cc]
         for ip, port, _ in merged:
             full.append(f"{ip}:{port}#{flag(cc)}{NAMES[cc]} {cc}")
-        pick = merged[:quota]
         for ip, port, _ in pick:
             sampled.append(f"{ip}:{port}#{flag(cc)}{NAMES[cc]} {cc}")
         stats[cc] = {"full": len(merged), "picked": len(pick), "quota": quota,
@@ -190,7 +296,8 @@ def fetch_bestip(now):
         tmp.replace(ROOT / name)
     return {"upstream_total": total, "filtered": filtered, "picked": len(sampled),
             "quota_mode": quota_mode, "quota_total": sum(ACTIVE.values()),
-            "regions": list(ACTIVE), "sources": src_stats, "by_region": stats}
+            "regions": list(ACTIVE), "sources": src_stats, "by_region": stats,
+            "verify": verify_stats}
 
 def fetch_domains():
     out = []
@@ -207,7 +314,7 @@ def write_docs(now, region, domains):
         return  # 入口抓取失败保留旧统计, 不重写成无地区表版本
     lines = ["# 优选IP生成器", "", f"更新于 {now.strftime('%Y-%m-%d %H:%M:%S')}", ""]
     if region:
-        lines += [f"## 入口优选 bestip.txt（新加坡口径：亚洲优先，地区自动跟随出口池，共 {region['picked']} 个）", ""]
+        lines += [f"## 入口优选 bestip.txt（每地区 {PER_REGION} 个，直连验活通过才入池，地区自动跟随出口池，共 {region['picked']} 个）", ""]
         for cc, s in region["by_region"].items():
             lines.append(f"- {flag(cc)}{NAMES[cc]} 优选 {s['picked']}/{s['full']} · ProxyIP {s['proxyip']}")
         lines.append("")
