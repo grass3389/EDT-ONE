@@ -138,10 +138,10 @@ except Exception as e:
 
 # 6) 地区补充 (全部已知地区, 未知UN不接入): 静态种子 + weduolijia APAC + CM中转库,
 #    逐个用检测接口验出口国家, 通过才入库。检测接口有每日请求上限, 验活分两档:
-#    - 全量档 (每天第一轮, 北京时间 04-08 点, 即 05:30 那轮; 或 PROXYIP_VERIFY_MODE=full):
+#    - 全量档 (默认 auto/full, 定时三轮整点 06:00/13:00/21:00 北京时间均为全量):
 #      种子+新候选全验, 小池失效剔除, 并把验证结果回写种子文件
 #      (验过且通过的收录、验过且失败的从种子删除、没验到的保留)。
-#    - 轻量档 (其余轮次 12:30/20:30; 或 PROXYIP_VERIFY_MODE=light):
+#    - 轻量档 (仅手动 PROXYIP_VERIFY_MODE=light):
 #      信任种子直接入库不验活, 只验少量新候选补缺口
 #      (每地区最多15个、每轮总计最多60个, 按轮次轮换候选)。
 #    - 小池 IN/BR/MY: 不设上限; 全量档现有条目一并复验, 不通过剔除。
@@ -152,7 +152,7 @@ except Exception as e:
 #      TLS 错误/超时、无响应、HTTP 状态异常任一即剔除; 失败条目进
 #      failed.json 黑名单 (7 天), 轻量档来源池重新带入也会被剔除防回流,
 #      过期后全量档可复验恢复。未知 UN 不接入补充也不复验。
-#    检测接口用量约: 全量轮 ~2000 次 + 轻量轮每轮 <=132 次, 合计 <2500 次/天,
+#    检测接口用量约: 全量轮 ~2300 次 x 3 轮, 合计约 7000 次/天,
 #    远低于每日 10 万次上限。
 SMALL = {"IN", "BR", "MY"}
 REVERIFY = {"US"}  # US池失效条目多: 每轮只保留验活通过的(全量验现有+种子, 轻量只信种子), 再补到60
@@ -165,7 +165,7 @@ LIGHT_PER_REGION = 15
 LIGHT_TOTAL = 60
 _bj = datetime.now(timezone(timedelta(hours=8)))
 _mode = os.environ.get("PROXYIP_VERIFY_MODE", "auto").strip().lower()
-FULL_VERIFY = _mode == "full" or (_mode != "light" and 4 <= _bj.hour < 8)
+FULL_VERIFY = _mode != "light"  # auto/full 均为全量验活, 与整点三轮更新贴合; light 仅手动
 _pool_snapshot = dict(pool)
 try:
     import hashlib
