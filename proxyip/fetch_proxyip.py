@@ -150,6 +150,7 @@ except Exception as e:
 #    - 其余地区: 每地区补到 60 个为止 (已超的不加), 现有条目不复验不剔除。
 #    这样检测接口用量约: 全量轮 ~1700 次 + 轻量轮每轮 <=132 次, 合计 <2000 次/天。
 SMALL = {"IN", "BR", "MY"}
+REVERIFY = {"US"}  # US池失效条目多: 每轮只保留验活通过的(全量验现有+种子, 轻量只信种子), 再补到60
 EAST = {"HK", "JP", "KR", "TW", "SG"}
 SUPPLEMENT = {"DE", "US", "NL", "FI", "PL", "GB", "CH", "FR", "LV", "CA",
               "SE", "RU"} | EAST | SMALL
@@ -260,6 +261,51 @@ try:
         total_added += added
         total_trusted += added
 
+    # 6a2) US 复验剔除: 来源池(xgonce/wshdliu等)条目未经验证, 失效约1/3
+    if FULL_VERIFY:
+        us_candidates = {k: v for k, v in seed_candidates.items() if v in REVERIFY}
+        for ip, (cc, port) in list(pool.items()):
+            if cc in REVERIFY:
+                us_candidates.setdefault((ip, port), cc)
+        verified = verify_batch(list(us_candidates.items()))
+        if len(verified) < 20:
+            raise RuntimeError(f"US verify too few: {len(verified)}/{len(us_candidates)}")
+        verified_ips = {r[0] for r in verified}
+        removed = 0
+        for ip, (cc, _port) in list(pool.items()):
+            if cc in REVERIFY and ip not in verified_ips:
+                del pool[ip]
+                removed += 1
+        added = 0
+        for ip, cc, port, _tls, _http in verified:
+            if ip not in pool:
+                added += 1
+            pool[ip] = (cc, port)
+        detail["US_reverify"] = {"checked": len(us_candidates), "verified": len(verified),
+                                 "removed": removed, "added": added}
+        total_checked += len(us_candidates)
+        total_verified += len(verified)
+        total_added += added
+        total_removed += removed
+    else:
+        # 轻量档: US 只信种子(已验活), 来源池未验证条目一律剔除, 防失效条目回流
+        seed_us = {ip: port for (ip, port), cc in seed_candidates.items() if cc in REVERIFY}
+        removed = 0
+        for ip, (cc, _port) in list(pool.items()):
+            if cc in REVERIFY and ip not in seed_us:
+                del pool[ip]
+                removed += 1
+        added = 0
+        for ip, port in seed_us.items():
+            if ip not in pool:
+                pool[ip] = ("US", port)
+                added += 1
+        detail["US_reverify"] = {"checked": 0, "trusted_seed": len(seed_us),
+                                 "removed_unverified": removed, "added": added}
+        total_added += added
+        total_removed += removed
+        total_trusted += added
+
     # 6b) 其余地区: 补到目标数 (东亚100/其余60), 只加不删
     state = {}
     for cc in sorted(SUPPLEMENT - SMALL):
@@ -354,6 +400,13 @@ try:
 
     # 6c) 全量档回写种子: 验过失败的删除, 验过通过的收录, 没验到的保留
     seed_size = len(seed_candidates)
+    if not FULL_VERIFY and verified_map:
+        merged = dict(seed_candidates)
+        merged.update(verified_map)
+        rows = [{"cc": cc, "ip": ip, "port": port}
+                for (ip, port), cc in sorted(merged.items(), key=lambda kv: (kv[1], kv[0][0], kv[0][1]))]
+        seed_path.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        seed_size = len(rows)
     if FULL_VERIFY:
         new_seed = {k: v for k, v in seed_candidates.items()
                     if k not in checked_keys or k in verified_map}
