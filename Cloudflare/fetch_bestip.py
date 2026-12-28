@@ -21,7 +21,9 @@ BESTIP_VERIFY=0 可跳过验活 (仅手动调试); BESTIP_PER_REGION 可改每�
   5. Fnxa 美国官方段 + cf-ip-screener 海外测速(只补 US/CA 入口备份)
   6. 自有 ProxyIP 出口池自喂入口(入口IP本身即中转IP, TW/MY/KR 等
      稀缺地区主要靠它补, 只取 CF HTTPS 端口)
-  7. CM 中转IP库 https://zip.cm.edu.kg/all.txt 按地区补足配额(随机轮换)
+  7. countrymerge 大合并库(EDT导航爬到, 只取稀缺地区
+     TW/MY/KR/RU/IN/HK/BR, 每地区上限400, 验活过滤)
+  8. CM 中转IP库 https://zip.cm.edu.kg/all.txt 按地区补足配额(随机轮换)
 全量合并 -> bestip-all.txt; VPS789 域名兜底 -> domains.txt(剥哨兵行);
 输出格式 IP:port#国旗中文地区 CC, 兼容 EDT ADDAPI 自定义优选。
 保护: 单源失败跳过; CM 失败或总量异常保留旧 bestip 不覆盖。
@@ -294,10 +296,23 @@ def fetch_bestip(now):
             if m and int(m.group(2)) in CF_PORTS:
                 added += add(groups, seen, cc.strip().upper(), m.group(1), m.group(2), "proxyip-pool")
         return {"added": added}
+    def countrymerge():
+        # EDT导航大合并库, 只补稀缺地区, 每地区上限400防 bestip-all 膨胀
+        scarce = {"TW","MY","KR","RU","IN","HK","BR"}
+        added, per = 0, Counter()
+        for line in get("https://countrymerge.pages.dev/all.txt").splitlines():
+            m = LINE.match(line.strip())
+            if not m or int(m.group(2)) not in CF_PORTS: continue
+            cc = parse_cc(m.group(3))
+            if cc not in scarce or per[cc] >= 400: continue
+            if add(groups, seen, cc, m.group(1), m.group(2), "countrymerge"):
+                added += 1; per[cc] += 1
+        return {"added": added, "by_region": dict(per)}
     run("cdngogo", cdngogo); run("bigshark", bigshark)
     run("tiancheng2", tiancheng); run("tiancheng1", tiancheng1)
     run("sanzang", sanzang); run("gslege", gslege)
     run("us_official", us_official); run("proxyip_pool", proxyip_pool)
+    run("countrymerge", countrymerge)
     # CM 底座补足
     text = get(CM_URL)
     cm = {cc: [] for cc in ACTIVE}; total = 0
