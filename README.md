@@ -1,4 +1,4 @@
-# velorix8472
+# EDT-ONE
 
 Cloudflare 优选入口 IP + ProxyIP 出口池，GitHub Actions 定时抓取、验证、提交。
 
