@@ -1,27 +1,26 @@
 {
-  "time": "2026-12-28 12:59:34",
-  "total": 651,
+  "time": "2026-12-28 13:03:58",
+  "total": 645,
   "by_country": {
     "DE": 212,
-    "US": 91,
+    "US": 90,
     "NL": 68,
     "FI": 40,
     "PL": 35,
-    "FR": 29,
-    "GB": 29,
+    "FR": 28,
+    "GB": 28,
     "CH": 25,
     "LV": 22,
     "CA": 17,
     "JP": 17,
-    "SG": 16,
-    "SE": 14,
+    "SE": 15,
+    "SG": 15,
     "KR": 10,
-    "HK": 9,
     "RU": 9,
+    "HK": 7,
     "IN": 4,
     "BR": 2,
-    "TW": 1,
-    "MY": 1
+    "TW": 1
   },
   "sources": {
     "xgonce": {
@@ -45,12 +44,12 @@
       "error": null
     },
     "bestcf_domains": {
-      "fetched": 66,
-      "added": 21,
+      "fetched": 65,
+      "added": 15,
       "error": null,
       "domains": 72
     }
   },
   "written": true,
-  "existing": 648
+  "existing": 651
 }

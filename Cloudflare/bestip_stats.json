@@ -1,5 +1,5 @@
 {
-  "time": "2026-12-28 12:59:34",
+  "time": "2026-12-28 13:03:58",
   "region": {
     "upstream_total": 6477,
     "filtered": 5850,
@@ -13,7 +13,7 @@
       "US": {
         "full": 947,
         "picked": 10,
-        "proxyip": 91
+        "proxyip": 90
       },
       "NL": {
         "full": 1157,
@@ -33,12 +33,12 @@
       "FR": {
         "full": 260,
         "picked": 10,
-        "proxyip": 29
+        "proxyip": 28
       },
       "GB": {
         "full": 265,
         "picked": 10,
-        "proxyip": 29
+        "proxyip": 28
       },
       "CH": {
         "full": 85,
@@ -60,30 +60,30 @@
         "picked": 10,
         "proxyip": 17
       },
-      "SG": {
-        "full": 282,
-        "picked": 10,
-        "proxyip": 16
-      },
       "SE": {
         "full": 75,
         "picked": 10,
-        "proxyip": 14
+        "proxyip": 15
+      },
+      "SG": {
+        "full": 282,
+        "picked": 10,
+        "proxyip": 15
       },
       "KR": {
         "full": 35,
         "picked": 10,
         "proxyip": 10
       },
-      "HK": {
-        "full": 69,
-        "picked": 10,
-        "proxyip": 9
-      },
       "RU": {
         "full": 30,
         "picked": 10,
         "proxyip": 9
+      },
+      "HK": {
+        "full": 69,
+        "picked": 10,
+        "proxyip": 7
       },
       "IN": {
         "full": 39,
