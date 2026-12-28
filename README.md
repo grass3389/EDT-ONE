@@ -1,7 +1,6 @@
 # velorix8472
 
 Cloudflare 优选入口 IP + ProxyIP 出口池，GitHub Actions 定时抓取、验证、提交。
-清单文件在各目录内，README 不贴直达链接。
 
 ## 目录
 
