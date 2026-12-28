@@ -85,7 +85,7 @@ def proxyip_counts():
     p = ROOT.parent / "proxyip" / "proxyip.txt"
     try:
         text = p.read_text(encoding="utf-8", errors="replace") if p.exists() else \
-            get("https://raw.githubusercontent.com/grass3389/velorix8472/main/proxyip/proxyip.txt")
+            get("https://raw.githubusercontent.com/grass3389/EDT-ONE/main/proxyip/proxyip.txt")
     except Exception:
         return {}
     counts = Counter()
@@ -291,7 +291,7 @@ def fetch_bestip(now):
         # 稀缺地区 TW/MY/KR 等主要靠它补深度; 验活仍走直连 trace。
         p = ROOT.parent / "proxyip" / "proxyip.txt"
         text = p.read_text(encoding="utf-8", errors="replace") if p.exists() else \
-            get("https://raw.githubusercontent.com/grass3389/velorix8472/main/proxyip/proxyip.txt")
+            get("https://raw.githubusercontent.com/grass3389/EDT-ONE/main/proxyip/proxyip.txt")
         added = 0
         for line in text.splitlines():
             if "|" not in line: continue
