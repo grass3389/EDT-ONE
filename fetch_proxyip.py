@@ -36,7 +36,7 @@ NAMES = {"DE":"德国","US":"美国","NL":"荷兰","FI":"芬兰","PL":"波兰","
 def flag(cc):
     return "".join(chr(0x1F1E6 + ord(c) - 65) for c in cc) if len(cc)==2 and cc.isalpha() else "🌐"
 def write_readme(stats):
-    lines = ["# ProxyIP", "", f"共 {stats['total']} 个 · 更新于 {stats['time']} (Asia/Shanghai)", ""]
+    lines = ["# ProxyIP", "", f"共 {stats['total']} 个 · 更新于 {stats['time']} (Asia/Shanghai)", "", "每 6 小时自动抓取一次（4 个 ProxyIP 源 + bestcf 域名检测出口，去重合并）。", ""]
     for cc, n in stats["by_country"].items():
         lines.append(f"- {flag(cc)}{NAMES.get(cc, cc)} {n}")
     lines.append("")
