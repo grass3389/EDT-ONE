@@ -6,6 +6,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: fetch
+  cancel-in-progress: false
 jobs:
   fetch:
     runs-on: ubuntu-latest
@@ -16,10 +19,9 @@ jobs:
           python-version: "3.12"
       - run: python3 proxyip/fetch_proxyip.py
       - run: cp proxyip/proxyip.txt proxyip.txt
-      - run: python3 Cloudflare/fetch_bestip.py
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add proxyip Cloudflare README.md proxyip.txt
-          git diff --cached --quiet || git commit -m "update proxyip + bestip"
+          git add proxyip proxyip.txt
+          git diff --cached --quiet || git commit -m "update proxyip"
           git push
