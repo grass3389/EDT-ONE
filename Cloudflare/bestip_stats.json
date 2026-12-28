@@ -1,72 +1,72 @@
 {
-  "time": "2026-12-28 13:06:37",
+  "time": "2026-12-28 13:46:25",
   "region": {
-    "upstream_total": 6477,
-    "filtered": 5850,
-    "picked": 185,
+    "upstream_total": 6054,
+    "filtered": 5475,
+    "picked": 183,
     "by_region": {
       "DE": {
-        "full": 1289,
+        "full": 1251,
         "picked": 10,
-        "proxyip": 213
+        "proxyip": 211
       },
       "US": {
-        "full": 947,
+        "full": 858,
         "picked": 10,
-        "proxyip": 92
+        "proxyip": 91
       },
       "NL": {
-        "full": 1157,
+        "full": 1095,
         "picked": 10,
-        "proxyip": 69
+        "proxyip": 68
       },
       "FI": {
-        "full": 672,
+        "full": 628,
         "picked": 10,
-        "proxyip": 40
+        "proxyip": 39
       },
       "PL": {
-        "full": 142,
+        "full": 129,
         "picked": 10,
-        "proxyip": 35
+        "proxyip": 36
       },
       "GB": {
-        "full": 265,
+        "full": 261,
         "picked": 10,
-        "proxyip": 29
+        "proxyip": 30
       },
       "FR": {
-        "full": 260,
+        "full": 248,
         "picked": 10,
         "proxyip": 28
       },
       "CH": {
-        "full": 85,
+        "full": 84,
         "picked": 10,
         "proxyip": 25
       },
       "LV": {
-        "full": 205,
+        "full": 198,
         "picked": 10,
-        "proxyip": 23
+        "proxyip": 22
       },
       "JP": {
-        "full": 216,
+        "full": 198,
         "picked": 10,
-        "proxyip": 18
+        "proxyip": 17
       },
       "CA": {
-        "full": 67,
-        "picked": 10,
-        "proxyip": 16
-      },
-      "SG": {
-        "full": 282,
+        "full": 57,
         "picked": 10,
         "proxyip": 16
       },
       "SE": {
-        "full": 75,
+        "full": 73,
+        "picked": 10,
+        "proxyip": 15
+      },
+      "SG": {
+        "full": 216,
         "picked": 10,
         "proxyip": 15
       },
@@ -75,24 +75,24 @@
         "picked": 10,
         "proxyip": 10
       },
-      "HK": {
-        "full": 69,
+      "RU": {
+        "full": 28,
         "picked": 10,
         "proxyip": 9
       },
-      "RU": {
-        "full": 30,
+      "HK": {
+        "full": 65,
         "picked": 10,
-        "proxyip": 9
+        "proxyip": 8
       },
       "IN": {
-        "full": 39,
+        "full": 38,
         "picked": 10,
         "proxyip": 4
       },
       "BR": {
-        "full": 5,
-        "picked": 5,
+        "full": 3,
+        "picked": 3,
         "proxyip": 2
       },
       "TW": {
