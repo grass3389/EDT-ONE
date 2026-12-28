@@ -162,7 +162,7 @@ except Exception as e:
 #    - 其余地区: 每地区补到 60 个为止 (已超的不加)。
 #    - 自动剔除 (全部已知地区): 全量档复验池内全部现有条目, 出口国家不对、
 #      TLS 错误/超时、无响应、HTTP 状态异常任一即剔除; 失败条目进
-#      failed.json 黑名单 (7 天), 轻量档来源池重新带入也会被剔除防回流,
+#      failed.json 黑名单 (3 天), 轻量档来源池重新带入也会被剔除防回流,
 #      过期后全量档可复验恢复。未知地区 (UN/空) 全部来源均过滤, 不入库。
 #    检测接口用量约: 全量轮 ~2300 次 x 3 轮, 合计约 7000 次/天,
 #    远低于每日 10 万次上限。
@@ -225,8 +225,8 @@ try:
         raw_candidates = {k: v for k, v in raw_candidates.items() if v[0] not in skip_cc}
         pool = {ip: v for ip, v in pool.items() if v[0] not in skip_cc}
 
-    # 失败黑名单: 全量档验出 TLS 错误/超时/无响应的条目 7 天内不回流
-    FAILED_DAYS = 7
+    # 失败黑名单: 全量档验出 TLS 错误/超时/无响应的条目 3 天内不回流
+    FAILED_DAYS = 3
     failed_path = Path(__file__).with_name("failed.json")
     denylist = {}          # (ip, port) -> (cc, date_str) 未过期
     if failed_path.exists():
