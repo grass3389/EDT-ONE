@@ -1,8 +1,8 @@
 {
-  "time": "2026-12-28 18:52:25",
+  "time": "2026-12-28 22:42:33",
   "region": {
     "upstream_total": 6054,
-    "filtered": 5568,
+    "filtered": 5567,
     "picked": 196,
     "quota_mode": "follow-exit-pool",
     "quota_total": 201,
@@ -30,13 +30,13 @@
     ],
     "sources": {
       "cdngogo": {
-        "added": 27
+        "added": 1
       },
       "bigshark": {
-        "added": 27
+        "added": 29
       },
       "tiancheng2": {
-        "added": 34
+        "added": 38
       },
       "us_official": {
         "added": 76
@@ -49,10 +49,9 @@
         "quota": 22,
         "proxyip": 100,
         "sources": {
-          "cdngogo": 7,
           "bigshark": 3,
-          "tiancheng2": 7,
-          "cm": 5
+          "tiancheng2": 9,
+          "cm": 10
         }
       },
       "SG": {
@@ -61,10 +60,9 @@
         "quota": 22,
         "proxyip": 100,
         "sources": {
-          "cdngogo": 2,
           "bigshark": 3,
-          "tiancheng2": 9,
-          "cm": 8
+          "tiancheng2": 10,
+          "cm": 9
         }
       },
       "HK": {
@@ -73,8 +71,7 @@
         "quota": 22,
         "proxyip": 67,
         "sources": {
-          "cdngogo": 1,
-          "bigshark": 2,
+          "bigshark": 3,
           "tiancheng2": 8,
           "cm": 11
         }
@@ -85,10 +82,9 @@
         "quota": 16,
         "proxyip": 54,
         "sources": {
-          "cdngogo": 3,
           "bigshark": 3,
-          "tiancheng2": 7,
-          "cm": 3
+          "tiancheng2": 8,
+          "cm": 5
         }
       },
       "TW": {
@@ -103,14 +99,13 @@
         }
       },
       "IN": {
-        "full": 39,
+        "full": 38,
         "picked": 12,
         "quota": 12,
         "proxyip": 40,
         "sources": {
-          "cdngogo": 5,
-          "bigshark": 2,
-          "cm": 5
+          "bigshark": 3,
+          "cm": 9
         }
       },
       "MY": {
@@ -129,9 +124,8 @@
         "quota": 12,
         "proxyip": 64,
         "sources": {
-          "cdngogo": 2,
           "bigshark": 3,
-          "fnxa": 7
+          "fnxa": 9
         }
       },
       "DE": {
@@ -149,9 +143,9 @@
         "quota": 9,
         "proxyip": 68,
         "sources": {
-          "cdngogo": 2,
+          "cdngogo": 1,
           "bigshark": 2,
-          "cm": 5
+          "cm": 6
         }
       },
       "GB": {
@@ -160,8 +154,7 @@
         "quota": 7,
         "proxyip": 60,
         "sources": {
-          "cdngogo": 3,
-          "cm": 4
+          "cm": 7
         }
       },
       "FI": {
@@ -189,8 +182,7 @@
         "quota": 6,
         "proxyip": 60,
         "sources": {
-          "cdngogo": 1,
-          "cm": 5
+          "cm": 6
         }
       },
       "CH": {
@@ -217,9 +209,8 @@
         "quota": 5,
         "proxyip": 60,
         "sources": {
-          "cdngogo": 1,
           "bigshark": 2,
-          "cm": 2
+          "cm": 3
         }
       },
       "CA": {
