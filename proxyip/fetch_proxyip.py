@@ -147,8 +147,13 @@ except Exception as e:
 #    - 小池 IN/BR/MY: 不设上限; 全量档现有条目一并复验, 不通过剔除。
 #    - 东亚重点 HK/JP/KR/TW + 新加坡 SG: 每地区补到 100 个, 候选另加
 #      weduolijia APAC 全量 all.txt (只取这五地区)。
-#    - 其余地区: 每地区补到 60 个为止 (已超的不加), 现有条目不复验不剔除。
-#    这样检测接口用量约: 全量轮 ~1700 次 + 轻量轮每轮 <=132 次, 合计 <2000 次/天。
+#    - 其余地区: 每地区补到 60 个为止 (已超的不加)。
+#    - 自动剔除 (全部已知地区): 全量档复验池内全部现有条目, 出口国家不对、
+#      TLS 错误/超时、无响应、HTTP 状态异常任一即剔除; 失败条目进
+#      failed.json 黑名单 (7 天), 轻量档来源池重新带入也会被剔除防回流,
+#      过期后全量档可复验恢复。未知 UN 不接入补充也不复验。
+#    检测接口用量约: 全量轮 ~2000 次 + 轻量轮每轮 <=132 次, 合计 <2500 次/天,
+#    远低于每日 10 万次上限。
 SMALL = {"IN", "BR", "MY"}
 REVERIFY = {"US"}  # US池失效条目多: 每轮只保留验活通过的(全量验现有+种子, 轻量只信种子), 再补到60
 EAST = {"HK", "JP", "KR", "TW", "SG"}
@@ -184,6 +189,37 @@ try:
     if not raw_candidates and not seed_candidates:
         raise RuntimeError("supplement candidates empty")
 
+    # 失败黑名单: 全量档验出 TLS 错误/超时/无响应的条目 7 天内不回流
+    FAILED_DAYS = 7
+    failed_path = Path(__file__).with_name("failed.json")
+    denylist = {}          # (ip, port) -> (cc, date_str) 未过期
+    if failed_path.exists():
+        try:
+            for row in json.loads(failed_path.read_text(encoding="utf-8")):
+                try:
+                    age = (_bj.date() - datetime.strptime(row["date"], "%Y-%m-%d").date()).days
+                except Exception:
+                    continue
+                if age <= FAILED_DAYS and valid_ip(row.get("ip", "")):
+                    denylist[(row["ip"], int(row.get("port", 443)))] = (row.get("cc", ""), row["date"])
+        except Exception:
+            denylist = {}
+    denylist_removed = 0
+    for ip, (cc, port) in list(pool.items()):
+        hit = denylist.get((ip, port))
+        if hit and hit[0] == cc:
+            del pool[ip]
+            denylist_removed += 1
+    seed_candidates = {k: v for k, v in seed_candidates.items()
+                       if denylist.get(k, ("",))[0] != v}
+    raw_candidates = {k: v for k, v in raw_candidates.items()
+                      if denylist.get(k, ("",))[0] != v[0]}
+
+    # TLS/连接自动剔除阈值 (检测接口探针口径, 相对值):
+    # connect/tls/http 任一超时、无响应、TLS 错误、状态非 200 即不通过。
+    CONNECT_MAX_MS = 2000
+    TLS_MAX_MS = 2000
+    HTTP_MAX_MS = 3000
     def verify(item):
         (ip, port), cc = item
         try:
@@ -192,22 +228,42 @@ try:
             for probe in ("ipv4", "ipv6"):
                 probe_r = d.get("probe_results", {}).get(probe) or {}
                 exit_ = probe_r.get("exit")
-                if exit_ and (exit_.get("country") or "").upper() == cc:
-                    return (ip, cc, port, probe_r.get("tls_ms"), probe_r.get("http_ms"))
+                if not exit_ or (exit_.get("country") or "").upper() != cc:
+                    continue
+                if probe_r.get("ok") is not True or probe_r.get("error"):
+                    continue
+                if probe_r.get("status_code") not in (None, 200):
+                    continue
+                connect_ms = probe_r.get("connect_ms")
+                tls_ms = probe_r.get("tls_ms")
+                http_ms = probe_r.get("http_ms")
+                if not isinstance(tls_ms, (int, float)) or tls_ms > TLS_MAX_MS:
+                    continue
+                if not isinstance(http_ms, (int, float)) or http_ms > HTTP_MAX_MS:
+                    continue
+                if isinstance(connect_ms, (int, float)) and connect_ms > CONNECT_MAX_MS:
+                    continue
+                return (ip, cc, port, tls_ms, http_ms)
         except Exception:
             pass
         return None
 
     checked_keys = set()   # 本轮实际验过的 (ip, port)
     verified_map = {}      # 本轮验过且通过的 (ip, port) -> cc
+    failed_map = {}        # 本轮验过且失败的 (ip, port) -> cc (进黑名单)
     def verify_batch(items):
         if not items:
             return []
         checked_keys.update(k for k, _cc in items)
         with ThreadPoolExecutor(24) as ex:
             results = [r for r in ex.map(verify, items) if r]
+        passed = set()
         for ip, cc, port, _tls, _http in results:
             verified_map[(ip, port)] = cc
+            passed.add((ip, port))
+        for key, cc in items:
+            if key not in passed:
+                failed_map[key] = cc
         return results
 
     def sort_key(item):
@@ -306,7 +362,29 @@ try:
         total_removed += removed
         total_trusted += added
 
-    # 6b) 其余地区: 补到目标数 (东亚100/其余60), 只加不删
+    # 6a3) 全量档全地区复验: 其余地区现有条目逐个验出口+TLS+超时, 失败剔除
+    #      (小池/US 已在 6a/6a2 复验; 轻量档靠黑名单防回流, 不复验)
+    if FULL_VERIFY:
+        rest = SUPPLEMENT - SMALL - REVERIFY
+        rest_items = [((ip, port), cc) for ip, (cc, port) in pool.items() if cc in rest]
+        verified = verify_batch(rest_items)
+        if rest_items and len(verified) < len(rest_items) * 0.5:
+            raise RuntimeError(
+                f"all-region verify too few (API outage?): {len(verified)}/{len(rest_items)}")
+        verified_ips = {r[0] for r in verified}
+        removed_by_cc = {}
+        for ip, (cc, _port) in list(pool.items()):
+            if cc in rest and ip not in verified_ips:
+                del pool[ip]
+                removed_by_cc[cc] = removed_by_cc.get(cc, 0) + 1
+        detail["all_region_reverify"] = {
+            "checked": len(rest_items), "verified": len(verified),
+            "removed": sum(removed_by_cc.values()), "removed_by_cc": removed_by_cc}
+        total_checked += len(rest_items)
+        total_verified += len(verified)
+        total_removed += sum(removed_by_cc.values())
+
+    # 6b) 其余地区: 补到目标数 (东亚100/其余60)
     state = {}
     for cc in sorted(SUPPLEMENT - SMALL):
         before = sum(1 for c, _p in pool.values() if c == cc)
@@ -416,8 +494,23 @@ try:
         seed_path.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         seed_size = len(rows)
 
+    # 6d) 回写黑名单: 本轮失败收录, 本轮通过/已过期删除, 没验到的保留
+    today = _bj.strftime("%Y-%m-%d")
+    new_denylist = {k: v for k, v in denylist.items() if k not in verified_map}
+    for key, cc in failed_map.items():
+        new_denylist[key] = (cc, today)
+    for key in list(new_denylist):
+        if key in verified_map:
+            del new_denylist[key]
+    rows = [{"cc": cc, "ip": ip, "port": port, "date": date}
+            for (ip, port), (cc, date) in sorted(new_denylist.items(),
+                                                 key=lambda kv: (kv[1][0], kv[0][0], kv[0][1]))]
+    failed_path.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
     sources["supplement"] = {"fetched": total_checked, "added": total_added,
                              "verified": total_verified, "removed_stale": total_removed,
+                             "denylist_removed": denylist_removed,
+                             "denylist_size": len(rows),
                              "verify_mode": "full" if FULL_VERIFY else "light",
                              "trusted_seed_added": total_trusted, "seed_size": seed_size,
                              "target": TARGET, "east_target": EAST_TARGET, "by_country": detail, "error": None}
