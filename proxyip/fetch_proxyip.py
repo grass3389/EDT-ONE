@@ -151,9 +151,14 @@ except Exception as e:
 #    - 轻量档 (仅手动 PROXYIP_VERIFY_MODE=light):
 #      信任种子直接入库不验活, 只验少量新候选补缺口
 #      (每地区最多15个、每轮总计最多60个, 按轮次轮换候选)。
-#    - 小池 IN/BR/MY: 不设上限; 全量档现有条目一并复验, 不通过剔除。
+#    - 小池 IN/MY: 不设上限; 全量档现有条目一并复验, 不通过剔除。
+#      马来候选另加 weduolijia 全量 all.txt 的 MY 标注条目 (51 个,
+#      此前只给东亚用, 马来没测到), 验出口=MY 通过才入库。
+#    - 低于 5 个的地区直接过滤、不测 (如巴西 ProxyIP 只有 2 个):
+#      上轮清单与本轮基础源都 <5 的地区跳过补充验活, 落盘前再兜底
+#      剔除总数 <5 的地区; 基础源涨到 >=5 后自动恢复。
 #    - 东亚重点 HK/JP/KR/TW + 新加坡 SG: 每地区补到 100 个, 候选另加
-#      weduolijia APAC 全量 all.txt (只取这五地区)。
+#      weduolijia APAC 全量 all.txt (只取这五地区 + 小池 IN/MY)。
 #    - 其余地区: 每地区补到 60 个为止 (已超的不加)。
 #    - 自动剔除 (全部已知地区): 全量档复验池内全部现有条目, 出口国家不对、
 #      TLS 错误/超时、无响应、HTTP 状态异常任一即剔除; 失败条目进
@@ -161,11 +166,13 @@ except Exception as e:
 #      过期后全量档可复验恢复。未知地区 (UN/空) 全部来源均过滤, 不入库。
 #    检测接口用量约: 全量轮 ~2300 次 x 3 轮, 合计约 7000 次/天,
 #    远低于每日 10 万次上限。
-SMALL = {"IN", "BR", "MY"}
+SMALL = {"IN", "MY"}
 REVERIFY = {"US"}  # US池失效条目多: 每轮只保留验活通过的(全量验现有+种子, 轻量只信种子), 再补到60
 EAST = {"HK", "JP", "KR", "TW", "SG"}
 SUPPLEMENT = {"DE", "US", "NL", "FI", "PL", "GB", "CH", "FR", "LV", "CA",
-              "SE", "RU"} | EAST | SMALL
+              "SE", "RU", "BR"} | EAST | SMALL
+MIN_REGION = 5  # 地区 ProxyIP 低于 5 个直接过滤, 不测、不入库
+filtered_below_min = {}  # cc -> 过滤时数量, 记入 stats
 TARGET = 60
 EAST_TARGET = 100
 LIGHT_PER_REGION = 15
@@ -186,7 +193,7 @@ try:
     for tier, (url, allowed) in enumerate((
             ("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/raw.all", SUPPLEMENT),
             ("https://zip.cm.edu.kg/all.txt", SUPPLEMENT),
-            ("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/all.txt", EAST))):
+            ("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/all.txt", EAST | SMALL))):
         try:
             for line in get(url).splitlines():
                 m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)#([A-Z]{2})\b", line.strip())
@@ -196,6 +203,27 @@ try:
             pass
     if not raw_candidates and not seed_candidates:
         raise RuntimeError("supplement candidates empty")
+
+    # 低于 5 个的地区过滤、不测: 上轮清单与本轮基础源都 <5 才跳过,
+    # 基础源涨到 >=5 自动恢复补充验活。
+    prev_counts = {}
+    if OUT.exists():
+        for line in OUT.read_text(encoding="utf-8", errors="replace").splitlines():
+            if "|" in line:
+                cc = line.split("|", 1)[0].strip().upper()
+                prev_counts[cc] = prev_counts.get(cc, 0) + 1
+    initial_counts = {}
+    for cc, _port in pool.values():
+        initial_counts[cc] = initial_counts.get(cc, 0) + 1
+    skip_cc = {cc for cc in SUPPLEMENT
+               if prev_counts and prev_counts.get(cc, 0) < MIN_REGION
+               and initial_counts.get(cc, 0) < MIN_REGION}
+    if skip_cc:
+        for cc in sorted(skip_cc):
+            filtered_below_min[cc] = max(prev_counts.get(cc, 0), initial_counts.get(cc, 0))
+        seed_candidates = {k: v for k, v in seed_candidates.items() if v not in skip_cc}
+        raw_candidates = {k: v for k, v in raw_candidates.items() if v[0] not in skip_cc}
+        pool = {ip: v for ip, v in pool.items() if v[0] not in skip_cc}
 
     # 失败黑名单: 全量档验出 TLS 错误/超时/无响应的条目 7 天内不回流
     FAILED_DAYS = 7
@@ -535,11 +563,20 @@ except Exception as e:
 
 # 汇总与落盘 (fail-closed: Xgonce失败或总量过低不覆盖)
 pool = {ip: v for ip, v in pool.items() if v[0] != "UN"}  # 未知地区兜底过滤
+# 低于 5 个的地区兜底过滤 (补充跳过之外的漏网, 如新地区只有 3 个)
+_final_counts = {}
+for cc, _port in pool.values():
+    _final_counts[cc] = _final_counts.get(cc, 0) + 1
+_below = {cc: n for cc, n in _final_counts.items() if n < MIN_REGION}
+if _below:
+    filtered_below_min.update(_below)
+    pool = {ip: v for ip, v in pool.items() if v[0] not in _below}
 now = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S")
 by_country = {}
 for cc, _port in pool.values():
     by_country[cc] = by_country.get(cc, 0) + 1
 stats = {"time": now, "total": len(pool), "by_country": dict(sorted(by_country.items(), key=lambda x: -x[1])),
+         "filtered_below_min": filtered_below_min, "min_region": MIN_REGION,
          "sources": sources, "written": False}
 existing = len(OUT.read_text(encoding="utf-8").splitlines()) if OUT.exists() else 0
 stats["existing"] = existing
