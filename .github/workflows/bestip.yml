@@ -1,0 +1,26 @@
+name: fetch-bestip
+on:
+  schedule:
+    # 北京时间每天 08:30 (UTC 00:30)，CM 中转库 08:00 更新后抓取
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: fetch
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 Cloudflare/fetch_bestip.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cloudflare
+          git diff --cached --quiet || git commit -m "update bestip"
+          git push
