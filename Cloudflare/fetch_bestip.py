@@ -16,8 +16,12 @@ BESTIP_VERIFY=0 可跳过验活 (仅手动调试); BESTIP_PER_REGION 可改每�
   1. Cdngogo 带测速(过滤延迟>300ms/非443)
   2. Bigshark 分地区
   3. 天诚2 亚洲分地区(sg/hk/jp/kr/tw, 剥哨兵行)
-  4. Fnxa 美国官方段 + cf-ip-screener 海外测速(只补 US/CA 入口备份)
-  5. CM 中转IP库 https://zip.cm.edu.kg/all.txt 按地区补足配额(随机轮换)
+  4. 天诚1 分地区(sg/hk/jp/kr/tw/us) + 三藏 best-cf-ip(带地区标注)
+     + Gslege 分地区测速(SG/DE/US/JP/NL, 官方段)
+  5. Fnxa 美国官方段 + cf-ip-screener 海外测速(只补 US/CA 入口备份)
+  6. 自有 ProxyIP 出口池自喂入口(入口IP本身即中转IP, TW/MY/KR 等
+     稀缺地区主要靠它补, 只取 CF HTTPS 端口)
+  7. CM 中转IP库 https://zip.cm.edu.kg/all.txt 按地区补足配额(随机轮换)
 全量合并 -> bestip-all.txt; VPS789 域名兜底 -> domains.txt(剥哨兵行);
 输出格式 IP:port#国旗中文地区 CC, 兼容 EDT ADDAPI 自定义优选。
 保护: 单源失败跳过; CM 失败或总量异常保留旧 bestip 不覆盖。
@@ -55,6 +59,8 @@ BIGSHARK = "https://raw.githubusercontent.com/bigshark1024/cfip/refs/heads/main/
 FNXA = "https://raw.githubusercontent.com/fnxa0524/best-cf/refs/heads/main/best-cf-ipv4.txt"
 SCREENER = "https://raw.githubusercontent.com/200111226011qw-debug/cf-ip-screener/refs/heads/main/result/clean-ips.txt"
 VPS789 = "https://bestcf.pages.dev/vps789/top20.txt"
+SANZANG = "https://raw.githubusercontent.com/sanzang-tango/best-cf-ip/main/best-cf-ipv4.txt"
+CF_PORTS = {443, 2053, 2083, 2087, 2096, 8443}
 LINE = re.compile(r"^(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})#?(.*)$")
 CC_RE = re.compile(r"\b([A-Z]{2})\b")
 
@@ -247,8 +253,51 @@ def fetch_bestip(now):
                 if cc in ("US","CA"):
                     added += add(groups, seen, cc, m.group(1), m.group(2), src)
         return {"added": added}
+    def tiancheng1():
+        added = 0
+        for cc in ("sg","hk","jp","kr","tw","us"):
+            try: text = get(f"https://bestcf.pages.dev/tiancheng/{cc}.txt")
+            except Exception: continue
+            for line in text.splitlines():
+                m = LINE.match(line.strip())
+                if m and int(m.group(2)) in CF_PORTS:
+                    added += add(groups, seen, cc.upper(), m.group(1), m.group(2), "tiancheng1")
+        return {"added": added}
+    def sanzang():
+        added = 0
+        for line in get(SANZANG).splitlines():
+            m = LINE.match(line.strip())
+            if m and int(m.group(2)) in CF_PORTS:
+                added += add(groups, seen, parse_cc(m.group(3)), m.group(1), m.group(2), "sanzang")
+        return {"added": added}
+    def gslege():
+        added = 0
+        for cc in ("SG","DE","US","JP","NL"):
+            try: text = get(f"https://bestcf.pages.dev/gslege/{cc}.txt")
+            except Exception: continue
+            for line in text.splitlines():
+                m = LINE.match(line.strip())
+                if m and int(m.group(2)) in CF_PORTS:
+                    added += add(groups, seen, cc, m.group(1), m.group(2), "gslege")
+        return {"added": added}
+    def proxyip_pool():
+        # 入口IP本身即中转IP: 自有出口池(已验出口地区)自喂入口候选,
+        # 稀缺地区 TW/MY/KR 等主要靠它补深度; 验活仍走直连 trace。
+        p = ROOT.parent / "proxyip" / "proxyip.txt"
+        text = p.read_text(encoding="utf-8", errors="replace") if p.exists() else \
+            get("https://raw.githubusercontent.com/grass3389/velorix8472/main/proxyip/proxyip.txt")
+        added = 0
+        for line in text.splitlines():
+            if "|" not in line: continue
+            cc, v = line.split("|", 1)
+            m = LINE.match(v.strip())
+            if m and int(m.group(2)) in CF_PORTS:
+                added += add(groups, seen, cc.strip().upper(), m.group(1), m.group(2), "proxyip-pool")
+        return {"added": added}
     run("cdngogo", cdngogo); run("bigshark", bigshark)
-    run("tiancheng2", tiancheng); run("us_official", us_official)
+    run("tiancheng2", tiancheng); run("tiancheng1", tiancheng1)
+    run("sanzang", sanzang); run("gslege", gslege)
+    run("us_official", us_official); run("proxyip_pool", proxyip_pool)
     # CM 底座补足
     text = get(CM_URL)
     cm = {cc: [] for cc in ACTIVE}; total = 0
