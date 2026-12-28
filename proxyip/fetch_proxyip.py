@@ -138,7 +138,7 @@ except Exception as e:
 
 # 6) 地区补充 (全部已知地区, 未知UN不接入): 静态种子 + weduolijia APAC + CM中转库,
 #    逐个用检测接口验出口国家, 通过才入库。检测接口有每日请求上限, 验活分两档:
-#    - 全量档 (默认 auto/full, 定时三轮整点 06:00/14:00/22:00 北京时间、间隔 8 小时，均为全量):
+#    - 全量档 (默认 auto/full, 定时三轮 06:07/14:07/22:07 北京时间、间隔 8 小时，均为全量):
 #      种子+新候选全验, 小池失效剔除, 并把验证结果回写种子文件
 #      (验过且通过的收录、验过且失败的从种子删除、没验到的保留)。
 #    - 轻量档 (仅手动 PROXYIP_VERIFY_MODE=light):
@@ -165,7 +165,7 @@ LIGHT_PER_REGION = 15
 LIGHT_TOTAL = 60
 _bj = datetime.now(timezone(timedelta(hours=8)))
 _mode = os.environ.get("PROXYIP_VERIFY_MODE", "auto").strip().lower()
-FULL_VERIFY = _mode != "light"  # auto/full 均为全量验活, 与整点三轮更新贴合; light 仅手动
+FULL_VERIFY = _mode != "light"  # auto/full 均为全量验活, 与三轮定时更新贴合; light 仅手动
 _pool_snapshot = dict(pool)
 try:
     import hashlib
