@@ -137,19 +137,29 @@ except Exception as e:
     fail("bestcf_domains", e)
 
 # 6) 地区补充 (全部已知地区, 未知UN不接入): 静态种子 + weduolijia APAC + CM中转库,
-#    逐个用检测接口验出口国家, 通过才入库。
-#    - 小池 IN/BR/MY: 不设上限, 现有条目一并复验, 不通过剔除 (原逻辑)。
+#    逐个用检测接口验出口国家, 通过才入库。检测接口有每日请求上限, 验活分两档:
+#    - 全量档 (每天第一轮, 北京时间 04-08 点, 即 05:30 那轮; 或 PROXYIP_VERIFY_MODE=full):
+#      种子+新候选全验, 小池失效剔除, 并把验证结果回写种子文件
+#      (验过且通过的收录、验过且失败的从种子删除、没验到的保留)。
+#    - 轻量档 (其余轮次 12:30/20:30; 或 PROXYIP_VERIFY_MODE=light):
+#      信任种子直接入库不验活, 只验少量新候选补缺口
+#      (每地区最多15个、每轮总计最多60个, 按轮次轮换候选)。
+#    - 小池 IN/BR/MY: 不设上限; 全量档现有条目一并复验, 不通过剔除。
 #    - 东亚重点 HK/JP/KR/TW + 新加坡 SG: 每地区补到 100 个, 候选另加
 #      weduolijia APAC 全量 all.txt (只取这五地区)。
-#    - 其余地区: 每地区补到 60 个为止 (已超的不加), 现有条目不复验不剔除,
-#      只验种子与新候选; 候选按 443 端口优先 + 哈希散列排序, 分批验到补满或候选耗尽。
-#    这样避免 CM 库数千候选全量验活 (每轮十几分钟) 和池子膨胀到数千。
+#    - 其余地区: 每地区补到 60 个为止 (已超的不加), 现有条目不复验不剔除。
+#    这样检测接口用量约: 全量轮 ~1700 次 + 轻量轮每轮 <=132 次, 合计 <2000 次/天。
 SMALL = {"IN", "BR", "MY"}
 EAST = {"HK", "JP", "KR", "TW", "SG"}
 SUPPLEMENT = {"DE", "US", "NL", "FI", "PL", "GB", "CH", "FR", "LV", "CA",
               "SE", "RU"} | EAST | SMALL
 TARGET = 60
 EAST_TARGET = 100
+LIGHT_PER_REGION = 15
+LIGHT_TOTAL = 60
+_bj = datetime.now(timezone(timedelta(hours=8)))
+_mode = os.environ.get("PROXYIP_VERIFY_MODE", "auto").strip().lower()
+FULL_VERIFY = _mode == "full" or (_mode != "light" and 4 <= _bj.hour < 8)
 try:
     import hashlib
     seed_candidates = {}   # (ip, port) -> cc
@@ -187,51 +197,70 @@ try:
             pass
         return None
 
+    checked_keys = set()   # 本轮实际验过的 (ip, port)
+    verified_map = {}      # 本轮验过且通过的 (ip, port) -> cc
     def verify_batch(items):
         if not items:
             return []
+        checked_keys.update(k for k, _cc in items)
         with ThreadPoolExecutor(24) as ex:
-            return [r for r in ex.map(verify, items) if r]
+            results = [r for r in ex.map(verify, items) if r]
+        for ip, cc, port, _tls, _http in results:
+            verified_map[(ip, port)] = cc
+        return results
 
     def sort_key(item):
         (ip, port), _cc = item
         return (port != 443, hashlib.sha1(f"{ip}:{port}".encode()).hexdigest())
 
     detail = {}
-    total_checked = total_verified = total_added = total_removed = 0
+    total_checked = total_verified = total_added = total_removed = total_trusted = 0
 
-    # 6a) 小池: 原逻辑 (种子+候选+现有条目全验, 失效剔除)
-    small_candidates = {k: v for k, v in seed_candidates.items() if v in SMALL}
-    for k, (v, _tier) in raw_candidates.items():
-        if v in SMALL:
-            small_candidates.setdefault(k, v)
-    for ip, (cc, port) in list(pool.items()):
-        if cc in SMALL:
-            small_candidates.setdefault((ip, port), cc)
-    verified = verify_batch(list(small_candidates.items()))
-    if len(verified) < 20:
-        raise RuntimeError(f"small-pool verify too few: {len(verified)}/{len(small_candidates)}")
-    verified_ips = {r[0] for r in verified}
-    removed = 0
-    for ip, (cc, _port) in list(pool.items()):
-        if cc in SMALL and ip not in verified_ips:
-            del pool[ip]
-            removed += 1
-    added = 0
-    for ip, cc, port, _tls, _http in verified:
-        if pool.get(ip) != (cc, port):
-            if ip not in pool:
+    # 6a) 小池
+    if FULL_VERIFY:
+        small_candidates = {k: v for k, v in seed_candidates.items() if v in SMALL}
+        for k, (v, _tier) in raw_candidates.items():
+            if v in SMALL:
+                small_candidates.setdefault(k, v)
+        for ip, (cc, port) in list(pool.items()):
+            if cc in SMALL:
+                small_candidates.setdefault((ip, port), cc)
+        verified = verify_batch(list(small_candidates.items()))
+        if len(verified) < 20:
+            raise RuntimeError(f"small-pool verify too few: {len(verified)}/{len(small_candidates)}")
+        verified_ips = {r[0] for r in verified}
+        removed = 0
+        for ip, (cc, _port) in list(pool.items()):
+            if cc in SMALL and ip not in verified_ips:
+                del pool[ip]
+                removed += 1
+        added = 0
+        for ip, cc, port, _tls, _http in verified:
+            if pool.get(ip) != (cc, port):
+                if ip not in pool:
+                    added += 1
+                pool[ip] = (cc, port)
+        for cc in sorted(SMALL):
+            detail[cc] = {"checked": sum(1 for v in small_candidates.values() if v == cc),
+                          "verified": sum(1 for r in verified if r[1] == cc)}
+        total_checked += len(small_candidates)
+        total_verified += len(verified)
+        total_added += added
+        total_removed += removed
+    else:
+        # 轻量档: 种子直接入库, 现有条目保留, 不验活 (失效条目等全量轮清理)
+        added = 0
+        for (ip, port), cc in sorted(seed_candidates.items()):
+            if cc in SMALL and ip not in pool:
+                pool[ip] = (cc, port)
                 added += 1
-            pool[ip] = (cc, port)
-    for cc in sorted(SMALL):
-        detail[cc] = {"checked": sum(1 for v in small_candidates.values() if v == cc),
-                      "verified": sum(1 for r in verified if r[1] == cc)}
-    total_checked += len(small_candidates)
-    total_verified += len(verified)
-    total_added += added
-    total_removed += removed
+        for cc in sorted(SMALL):
+            detail[cc] = {"checked": 0, "verified": 0,
+                          "trusted_seed": sum(1 for v in seed_candidates.values() if v == cc)}
+        total_added += added
+        total_trusted += added
 
-    # 6b) 其余地区: 补到目标数 (东亚100/其余60), 只加不删, 跨地区并行分批验
+    # 6b) 其余地区: 补到目标数 (东亚100/其余60), 只加不删
     state = {}
     for cc in sorted(SUPPLEMENT - SMALL):
         before = sum(1 for c, _p in pool.values() if c == cc)
@@ -250,21 +279,59 @@ try:
                 seen_ips.add(kv[0][0])
                 queue.append(kv)
         state[cc] = {"before": before, "target": target, "need": need, "queue": queue,
-                     "idx": 0, "checked": 0, "verified": 0, "added": 0, "tls": [], "http": [],
+                     "seed_items": seed_items, "cand_items": cand_items,
+                     "idx": 0, "checked": 0, "verified": 0, "added": 0, "trusted": 0,
+                     "tls": [], "http": [],
                      "max_checks": min(len(queue), need * 3 + 40) if need else 0}
-    while True:
-        batch = []
+    if FULL_VERIFY:
+        while True:
+            batch = []
+            for cc, st in state.items():
+                remaining = st["need"] - st["added"]
+                if remaining <= 0 or st["idx"] >= st["max_checks"]:
+                    continue
+                take = min(st["max_checks"] - st["idx"],
+                           remaining + 20 if st["checked"] == 0 else remaining * 2 + 10)
+                batch.extend(st["queue"][st["idx"]:st["idx"] + take])
+                st["idx"] += take
+                st["checked"] += take
+            if not batch:
+                break
+            for ip, cc, port, tls_ms, http_ms in verify_batch(batch):
+                st = state[cc]
+                st["verified"] += 1
+                if st["added"] < st["need"] and ip not in pool:
+                    pool[ip] = (cc, port)
+                    st["added"] += 1
+                    if tls_ms is not None: st["tls"].append(tls_ms)
+                    if http_ms is not None: st["http"].append(http_ms)
+    else:
+        # 轻量档: 先信任种子补缺口
         for cc, st in state.items():
+            for (ip, port), _cc in st["seed_items"]:
+                if st["added"] >= st["need"]:
+                    break
+                if ip not in pool:
+                    pool[ip] = (cc, port)
+                    st["added"] += 1
+                    st["trusted"] += 1
+            total_trusted += st["trusted"]
+        # 仍有缺口的地区, 少量验新候选 (东亚优先, 候选按轮次轮换避免反复验同一批死候选)
+        bucket = _bj.strftime("%Y-%m-%d") + f"-{_bj.hour // 6}"
+        budget = LIGHT_TOTAL
+        batch = []
+        for cc in sorted(state, key=lambda c: (c not in EAST, -(state[c]["need"] - state[c]["added"]))):
+            st = state[cc]
             remaining = st["need"] - st["added"]
-            if remaining <= 0 or st["idx"] >= st["max_checks"]:
+            if remaining <= 0 or budget <= 0:
                 continue
-            take = min(st["max_checks"] - st["idx"],
-                       remaining + 20 if st["checked"] == 0 else remaining * 2 + 10)
-            batch.extend(st["queue"][st["idx"]:st["idx"] + take])
-            st["idx"] += take
-            st["checked"] += take
-        if not batch:
-            break
+            cands = sorted(st["cand_items"],
+                           key=lambda kv: hashlib.sha1(
+                               f"{kv[0][0]}:{kv[0][1]}:{bucket}".encode()).hexdigest())
+            take = cands[:min(LIGHT_PER_REGION, budget)]
+            batch.extend(take)
+            st["checked"] += len(take)
+            budget -= len(take)
         for ip, cc, port, tls_ms, http_ms in verify_batch(batch):
             st = state[cc]
             st["verified"] += 1
@@ -277,6 +344,7 @@ try:
         detail[cc] = {"before": st["before"], "target": st["target"], "need": st["need"],
                       "candidates": len(st["queue"]), "checked": st["checked"],
                       "verified": st["verified"], "added": st["added"],
+                      "trusted_seed": st["trusted"],
                       "after": st["before"] + st["added"],
                       "tls_ms_median": sorted(st["tls"])[len(st["tls"])//2] if st["tls"] else None,
                       "http_ms_median": sorted(st["http"])[len(st["http"])//2] if st["http"] else None}
@@ -284,8 +352,21 @@ try:
         total_verified += st["verified"]
         total_added += st["added"]
 
+    # 6c) 全量档回写种子: 验过失败的删除, 验过通过的收录, 没验到的保留
+    seed_size = len(seed_candidates)
+    if FULL_VERIFY:
+        new_seed = {k: v for k, v in seed_candidates.items()
+                    if k not in checked_keys or k in verified_map}
+        new_seed.update(verified_map)
+        rows = [{"cc": cc, "ip": ip, "port": port}
+                for (ip, port), cc in sorted(new_seed.items(), key=lambda kv: (kv[1], kv[0][0], kv[0][1]))]
+        seed_path.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        seed_size = len(rows)
+
     sources["supplement"] = {"fetched": total_checked, "added": total_added,
                              "verified": total_verified, "removed_stale": total_removed,
+                             "verify_mode": "full" if FULL_VERIFY else "light",
+                             "trusted_seed_added": total_trusted, "seed_size": seed_size,
                              "target": TARGET, "east_target": EAST_TARGET, "by_country": detail, "error": None}
     sources["small_pool"] = sources["supplement"]
 except Exception as e:
