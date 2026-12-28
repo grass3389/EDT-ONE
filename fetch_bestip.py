@@ -51,6 +51,7 @@ def proxyip_regions():
     for line in text.splitlines():
         if "|" in line:
             counts[line.split("|", 1)[0].strip().upper()] += 1
+    counts = {cc: n for cc, n in counts.items() if cc in NAMES}  # 排除 UN 未知地区
     return OrderedDict(sorted(counts.items(), key=lambda kv: -kv[1]))
 
 def fetch_region_bestip(regions, now):
