@@ -3,6 +3,8 @@
 
 入口地区自动跟随 ProxyIP 出口池: 出口池新增/消失地区, 入口自动增删,
 不用再手动改配额表。每地区固定 10 个; 出口池读不到时回退内置地区表。
+出口池低于 5 个的地区直接过滤 (如巴西 ProxyIP 只有 2 个), 不建入口、
+不测候选; 涨到 >=5 后自动恢复。
 验活: 拉取上游候选后, 脚本在 GitHub Actions runner (非 CF 出口) 直连
 候选 IP:port 做 TCP->TLS(SNI)->GET /cdn-cgi/trace, 通过才入优选池,
 失败顺位补齐到每地区 10 个。不走任何第三方检测接口, 不限量。
@@ -21,8 +23,9 @@ BESTIP_VERIFY=0 可跳过验活 (仅手动调试); BESTIP_PER_REGION 可改每�
   5. Fnxa 美国官方段 + cf-ip-screener 海外测速(只补 US/CA 入口备份)
   6. 自有 ProxyIP 出口池自喂入口(入口IP本身即中转IP, TW/MY/KR 等
      稀缺地区主要靠它补, 只取 CF HTTPS 端口)
-  7. countrymerge 大合并库(EDT导航爬到, 只取稀缺地区
-     TW/MY/KR/RU/IN/HK/BR, 每地区上限400, 验活过滤)
+  7. weduolijia 全量库 all.txt(只取稀缺地区 TW/MY/KR/RU/IN/HK,
+     每地区上限400; 马来候选主要靠它加深, 51 个 MY 标注)
+     + countrymerge 大合并库(EDT导航爬到, 同稀缺地区, 上限400)
   8. CM 中转IP库 https://zip.cm.edu.kg/all.txt 按地区补足配额(随机轮换)
 全量合并 -> bestip-all.txt; VPS789 域名兜底 -> domains.txt(剥哨兵行);
 输出格式 IP:port#国旗中文地区 CC, 兼容 EDT ADDAPI 自定义优选。
@@ -42,7 +45,8 @@ PER_REGION = int(os.environ.get("BESTIP_PER_REGION", "10"))
 # 内置地区表 (出口池读不到时回退), 每地区 PER_REGION 个, 亚洲靠前
 QUOTA = OrderedDict((cc, PER_REGION) for cc in
     ["SG","HK","JP","KR","TW","MY","IN","US","DE","NL","GB","FR","FI","PL",
-     "CH","LV","SE","CA","RU","BR"])
+     "CH","LV","SE","CA","RU"])
+MIN_PROXYIP = 5  # 出口池低于 5 个的地区过滤, 不建入口不测
 ASIA = ["SG","HK","JP","KR","TW","MY","IN"]
 ASIA_PAC = set(ASIA) | {"AU","NZ","ID","TH","VN","PH"}
 EUROPE = {"DE","NL","FI","PL","GB","CH","FR","LV","SE","RU","IT","ES","PT","AT","CZ","RO","IE","BE","DK","NO","UA","HU","GR"}
@@ -52,7 +56,7 @@ def active_quota(counts):
     """入口地区自动跟随出口池, 每地区固定 PER_REGION 个。counts 为空时回退内置地区表。"""
     if not counts:
         return OrderedDict(QUOTA), "fallback"
-    quota = {cc: PER_REGION for cc, n in counts.items() if cc in NAMES and n >= 1}
+    quota = {cc: PER_REGION for cc, n in counts.items() if cc in NAMES and n >= MIN_PROXYIP}
     order = sorted(quota, key=lambda c: (c not in ASIA_PAC, -counts[c], c))
     return OrderedDict((cc, quota[cc]) for cc in order), "follow-exit-pool"
 SENTINEL = {"162.159.197.1","162.159.198.1"}
@@ -296,9 +300,21 @@ def fetch_bestip(now):
             if m and int(m.group(2)) in CF_PORTS:
                 added += add(groups, seen, cc.strip().upper(), m.group(1), m.group(2), "proxyip-pool")
         return {"added": added}
+    def weduolijia():
+        # weduolijia 全量库, 只补稀缺地区 (马来候选 51 个主要靠它加深)
+        scarce = {"TW","MY","KR","RU","IN","HK"}
+        added, per = 0, Counter()
+        for line in get("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/all.txt").splitlines():
+            m = LINE.match(line.strip())
+            if not m or int(m.group(2)) not in CF_PORTS: continue
+            cc = parse_cc(m.group(3))
+            if cc not in scarce or per[cc] >= 400: continue
+            if add(groups, seen, cc, m.group(1), m.group(2), "weduolijia"):
+                added += 1; per[cc] += 1
+        return {"added": added, "by_region": dict(per)}
     def countrymerge():
         # EDT导航大合并库, 只补稀缺地区, 每地区上限400防 bestip-all 膨胀
-        scarce = {"TW","MY","KR","RU","IN","HK","BR"}
+        scarce = {"TW","MY","KR","RU","IN","HK"}
         added, per = 0, Counter()
         for line in get("https://countrymerge.pages.dev/all.txt").splitlines():
             m = LINE.match(line.strip())
@@ -312,7 +328,7 @@ def fetch_bestip(now):
     run("tiancheng2", tiancheng); run("tiancheng1", tiancheng1)
     run("sanzang", sanzang); run("gslege", gslege)
     run("us_official", us_official); run("proxyip_pool", proxyip_pool)
-    run("countrymerge", countrymerge)
+    run("weduolijia", weduolijia); run("countrymerge", countrymerge)
     # CM 底座补足
     text = get(CM_URL)
     cm = {cc: [] for cc in ACTIVE}; total = 0
@@ -359,6 +375,8 @@ def fetch_bestip(now):
         tmp.write_text("\n".join(rows) + "\n", encoding="utf-8")
         tmp.replace(ROOT / name)
     return {"upstream_total": total, "filtered": filtered, "picked": len(sampled),
+            "filtered_below_min": {cc: n for cc, n in counts.items() if n < MIN_PROXYIP},
+            "min_proxyip": MIN_PROXYIP,
             "quota_mode": quota_mode, "quota_total": sum(ACTIVE.values()),
             "regions": list(ACTIVE), "sources": src_stats, "by_region": stats,
             "verify": verify_stats}
