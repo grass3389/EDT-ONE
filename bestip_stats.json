@@ -1,0 +1,136 @@
+{
+  "time": "2026-12-28 12:58:21",
+  "region": {
+    "upstream_total": 6477,
+    "filtered": 5893,
+    "picked": 195,
+    "by_region": {
+      "DE": {
+        "full": 1289,
+        "picked": 10,
+        "proxyip": 212
+      },
+      "US": {
+        "full": 947,
+        "picked": 10,
+        "proxyip": 92
+      },
+      "NL": {
+        "full": 1157,
+        "picked": 10,
+        "proxyip": 69
+      },
+      "FI": {
+        "full": 672,
+        "picked": 10,
+        "proxyip": 39
+      },
+      "PL": {
+        "full": 142,
+        "picked": 10,
+        "proxyip": 35
+      },
+      "FR": {
+        "full": 260,
+        "picked": 10,
+        "proxyip": 29
+      },
+      "GB": {
+        "full": 265,
+        "picked": 10,
+        "proxyip": 29
+      },
+      "CH": {
+        "full": 85,
+        "picked": 10,
+        "proxyip": 25
+      },
+      "LV": {
+        "full": 205,
+        "picked": 10,
+        "proxyip": 22
+      },
+      "CA": {
+        "full": 67,
+        "picked": 10,
+        "proxyip": 16
+      },
+      "SE": {
+        "full": 75,
+        "picked": 10,
+        "proxyip": 15
+      },
+      "SG": {
+        "full": 282,
+        "picked": 10,
+        "proxyip": 14
+      },
+      "JP": {
+        "full": 216,
+        "picked": 10,
+        "proxyip": 13
+      },
+      "UN": {
+        "full": 43,
+        "picked": 10,
+        "proxyip": 10
+      },
+      "KR": {
+        "full": 35,
+        "picked": 10,
+        "proxyip": 9
+      },
+      "RU": {
+        "full": 30,
+        "picked": 10,
+        "proxyip": 9
+      },
+      "IN": {
+        "full": 39,
+        "picked": 10,
+        "proxyip": 4
+      },
+      "HK": {
+        "full": 69,
+        "picked": 10,
+        "proxyip": 3
+      },
+      "BR": {
+        "full": 5,
+        "picked": 5,
+        "proxyip": 2
+      },
+      "TW": {
+        "full": 10,
+        "picked": 10,
+        "proxyip": 1
+      }
+    }
+  },
+  "cmin2": {
+    "total": 51,
+    "sources": {
+      "090227-cmcc": {
+        "fetched": 8,
+        "added": 8,
+        "error": null
+      },
+      "wetest-mobile": {
+        "fetched": 5,
+        "added": 5,
+        "error": null
+      },
+      "cfyes-mobile": {
+        "fetched": 5,
+        "added": 5,
+        "error": null
+      },
+      "ss-mobile": {
+        "fetched": 33,
+        "added": 33,
+        "error": null
+      }
+    }
+  },
+  "errors": {}
+}
