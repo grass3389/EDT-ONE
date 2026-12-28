@@ -136,61 +136,161 @@ try:
 except Exception as e:
     fail("bestcf_domains", e)
 
-# 6) 小池地区补充 (IN/BR/TW/MY): 静态种子 + CM中转库 + weduolijia APAC Top10,
-#    逐个用检测接口验出口国家, 通过才入库; 旧小池条目一并复验, 不通过剔除。
-SMALL = {"IN", "BR", "TW", "MY"}
+# 6) 地区补充 (全部已知地区, 未知UN不接入): 静态种子 + weduolijia APAC + CM中转库,
+#    逐个用检测接口验出口国家, 通过才入库。
+#    - 小池 IN/BR/MY: 不设上限, 现有条目一并复验, 不通过剔除 (原逻辑)。
+#    - 东亚重点 HK/JP/KR/TW + 新加坡 SG: 每地区补到 100 个, 候选另加
+#      weduolijia APAC 全量 all.txt (只取这五地区)。
+#    - 其余地区: 每地区补到 60 个为止 (已超的不加), 现有条目不复验不剔除,
+#      只验种子与新候选; 候选按 443 端口优先 + 哈希散列排序, 分批验到补满或候选耗尽。
+#    这样避免 CM 库数千候选全量验活 (每轮十几分钟) 和池子膨胀到数千。
+SMALL = {"IN", "BR", "MY"}
+EAST = {"HK", "JP", "KR", "TW", "SG"}
+SUPPLEMENT = {"DE", "US", "NL", "FI", "PL", "GB", "CH", "FR", "LV", "CA",
+              "SE", "RU"} | EAST | SMALL
+TARGET = 60
+EAST_TARGET = 100
 try:
-    candidates = {}  # (ip, port) -> expected cc
+    import hashlib
+    seed_candidates = {}   # (ip, port) -> cc
     seed_path = Path(__file__).with_name("small_pool_seed.json")
     if seed_path.exists():
         for row in json.loads(seed_path.read_text(encoding="utf-8")):
-            if row.get("cc") in SMALL and valid_ip(row.get("ip", "")):
-                candidates[(row["ip"], int(row.get("port", 443)))] = row["cc"]
-    for url in ("https://zip.cm.edu.kg/all.txt",
-                "https://raw.githubusercontent.com/weduolijia/-CF-IP/main/raw.all"):
+            if row.get("cc") in SUPPLEMENT and valid_ip(row.get("ip", "")):
+                seed_candidates[(row["ip"], int(row.get("port", 443)))] = row["cc"]
+    raw_candidates = {}    # (ip, port) -> (cc, tier) 优先级: weduo精选0 > CM1 > weduo全量2(仅东亚)
+    for tier, (url, allowed) in enumerate((
+            ("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/raw.all", SUPPLEMENT),
+            ("https://zip.cm.edu.kg/all.txt", SUPPLEMENT),
+            ("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/all.txt", EAST))):
         try:
             for line in get(url).splitlines():
                 m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)#([A-Z]{2})\b", line.strip())
-                if m and m.group(3) in SMALL and valid_ip(m.group(1)):
-                    candidates.setdefault((m.group(1), int(m.group(2))), m.group(3))
+                if m and m.group(3) in allowed and valid_ip(m.group(1)):
+                    raw_candidates.setdefault((m.group(1), int(m.group(2))), (m.group(3), tier))
         except Exception:
             pass
-    # 现有小池条目也纳入复验
-    for ip, (cc, port) in list(pool.items()):
-        if cc in SMALL:
-            candidates.setdefault((ip, port), cc)
+    if not raw_candidates and not seed_candidates:
+        raise RuntimeError("supplement candidates empty")
+
     def verify(item):
         (ip, port), cc = item
         try:
             url = "https://api-proxyip-check.pages.dev/check?proxyip=" + urllib.parse.quote(f"{ip}:{port}")
-            d = json.loads(get(url, 20, retries=1))
+            d = json.loads(get(url, 8, retries=1))
             for probe in ("ipv4", "ipv6"):
-                exit_ = (d.get("probe_results", {}).get(probe) or {}).get("exit")
+                probe_r = d.get("probe_results", {}).get(probe) or {}
+                exit_ = probe_r.get("exit")
                 if exit_ and (exit_.get("country") or "").upper() == cc:
-                    return (ip, cc, port)
+                    return (ip, cc, port, probe_r.get("tls_ms"), probe_r.get("http_ms"))
         except Exception:
             pass
         return None
-    with ThreadPoolExecutor(16) as ex:
-        verified = [r for r in ex.map(verify, candidates.items()) if r]
+
+    def verify_batch(items):
+        if not items:
+            return []
+        with ThreadPoolExecutor(24) as ex:
+            return [r for r in ex.map(verify, items) if r]
+
+    def sort_key(item):
+        (ip, port), _cc = item
+        return (port != 443, hashlib.sha1(f"{ip}:{port}".encode()).hexdigest())
+
+    detail = {}
+    total_checked = total_verified = total_added = total_removed = 0
+
+    # 6a) 小池: 原逻辑 (种子+候选+现有条目全验, 失效剔除)
+    small_candidates = {k: v for k, v in seed_candidates.items() if v in SMALL}
+    for k, (v, _tier) in raw_candidates.items():
+        if v in SMALL:
+            small_candidates.setdefault(k, v)
+    for ip, (cc, port) in list(pool.items()):
+        if cc in SMALL:
+            small_candidates.setdefault((ip, port), cc)
+    verified = verify_batch(list(small_candidates.items()))
     if len(verified) < 20:
-        raise RuntimeError(f"small-pool verify too few: {len(verified)}/{len(candidates)}")
-    verified_ips = {ip for ip, _cc, _port in verified}
+        raise RuntimeError(f"small-pool verify too few: {len(verified)}/{len(small_candidates)}")
+    verified_ips = {r[0] for r in verified}
     removed = 0
     for ip, (cc, _port) in list(pool.items()):
         if cc in SMALL and ip not in verified_ips:
             del pool[ip]
             removed += 1
     added = 0
-    for ip, cc, port in verified:
+    for ip, cc, port, _tls, _http in verified:
         if pool.get(ip) != (cc, port):
             if ip not in pool:
                 added += 1
             pool[ip] = (cc, port)
-    sources["small_pool"] = {"fetched": len(candidates), "added": added,
-                             "verified": len(verified), "removed_stale": removed, "error": None}
+    for cc in sorted(SMALL):
+        detail[cc] = {"checked": sum(1 for v in small_candidates.values() if v == cc),
+                      "verified": sum(1 for r in verified if r[1] == cc)}
+    total_checked += len(small_candidates)
+    total_verified += len(verified)
+    total_added += added
+    total_removed += removed
+
+    # 6b) 其余地区: 补到目标数 (东亚100/其余60), 只加不删, 跨地区并行分批验
+    state = {}
+    for cc in sorted(SUPPLEMENT - SMALL):
+        before = sum(1 for c, _p in pool.values() if c == cc)
+        target = EAST_TARGET if cc in EAST else TARGET
+        need = max(0, target - before)
+        seed_items = sorted([kv for kv in seed_candidates.items()
+                             if kv[1] == cc and kv[0][0] not in pool], key=sort_key)
+        cand_items = [((ip, port), cc) for (ip, port), (c, _t) in sorted(
+            [(k, v) for k, v in raw_candidates.items()
+             if v[0] == cc and k[0] not in pool and k not in seed_candidates],
+            key=lambda kv: (kv[1][1], kv[0][1] != 443,
+                            hashlib.sha1(f"{kv[0][0]}:{kv[0][1]}".encode()).hexdigest()))]
+        queue, seen_ips = [], set()
+        for kv in seed_items + cand_items:
+            if kv[0][0] not in seen_ips:
+                seen_ips.add(kv[0][0])
+                queue.append(kv)
+        state[cc] = {"before": before, "target": target, "need": need, "queue": queue,
+                     "idx": 0, "checked": 0, "verified": 0, "added": 0, "tls": [], "http": [],
+                     "max_checks": min(len(queue), need * 3 + 40) if need else 0}
+    while True:
+        batch = []
+        for cc, st in state.items():
+            remaining = st["need"] - st["added"]
+            if remaining <= 0 or st["idx"] >= st["max_checks"]:
+                continue
+            take = min(st["max_checks"] - st["idx"],
+                       remaining + 20 if st["checked"] == 0 else remaining * 2 + 10)
+            batch.extend(st["queue"][st["idx"]:st["idx"] + take])
+            st["idx"] += take
+            st["checked"] += take
+        if not batch:
+            break
+        for ip, cc, port, tls_ms, http_ms in verify_batch(batch):
+            st = state[cc]
+            st["verified"] += 1
+            if st["added"] < st["need"] and ip not in pool:
+                pool[ip] = (cc, port)
+                st["added"] += 1
+                if tls_ms is not None: st["tls"].append(tls_ms)
+                if http_ms is not None: st["http"].append(http_ms)
+    for cc, st in state.items():
+        detail[cc] = {"before": st["before"], "target": st["target"], "need": st["need"],
+                      "candidates": len(st["queue"]), "checked": st["checked"],
+                      "verified": st["verified"], "added": st["added"],
+                      "after": st["before"] + st["added"],
+                      "tls_ms_median": sorted(st["tls"])[len(st["tls"])//2] if st["tls"] else None,
+                      "http_ms_median": sorted(st["http"])[len(st["http"])//2] if st["http"] else None}
+        total_checked += st["checked"]
+        total_verified += st["verified"]
+        total_added += st["added"]
+
+    sources["supplement"] = {"fetched": total_checked, "added": total_added,
+                             "verified": total_verified, "removed_stale": total_removed,
+                             "target": TARGET, "east_target": EAST_TARGET, "by_country": detail, "error": None}
+    sources["small_pool"] = sources["supplement"]
 except Exception as e:
-    fail("small_pool", e)
+    fail("supplement", e)
+    sources["small_pool"] = sources["supplement"]
 
 # 汇总与落盘 (fail-closed: Xgonce失败或总量过低不覆盖)
 now = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S")
