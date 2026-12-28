@@ -32,7 +32,7 @@ def valid_ip(ip):
     return bool(IPV4.match(ip or "")) and all(int(x) <= 255 for x in ip.split("."))
 
 
-NAMES = {"DE":"德国","US":"美国","NL":"荷兰","FI":"芬兰","PL":"波兰","GB":"英国","CH":"瑞士","FR":"法国","LV":"拉脱维亚","CA":"加拿大","JP":"日本","SG":"新加坡","SE":"瑞典","KR":"韩国","HK":"香港","RU":"俄罗斯","IN":"印度","BR":"巴西","TW":"台湾","AU":"澳大利亚","IT":"意大利","ES":"西班牙","PT":"葡萄牙","AT":"奥地利","CZ":"捷克","RO":"罗马尼亚","UN":"未知"}
+NAMES = {"DE":"德国","US":"美国","NL":"荷兰","FI":"芬兰","PL":"波兰","GB":"英国","CH":"瑞士","FR":"法国","LV":"拉脱维亚","CA":"加拿大","JP":"日本","SG":"新加坡","SE":"瑞典","KR":"韩国","HK":"香港","RU":"俄罗斯","IN":"印度","BR":"巴西","TW":"台湾","MY":"马来西亚","AU":"澳大利亚","IT":"意大利","ES":"西班牙","PT":"葡萄牙","AT":"奥地利","CZ":"捷克","RO":"罗马尼亚","UN":"未知"}
 def flag(cc):
     return "".join(chr(0x1F1E6 + ord(c) - 65) for c in cc) if len(cc)==2 and cc.isalpha() else "🌐"
 def write_readme(stats):
@@ -47,11 +47,13 @@ pool = {}          # ip -> country
 sources = {}       # name -> {fetched, added, error}
 
 def add_source(name, items):
-    """items: list[(ip, country)]"""
+    """items: list[(ip, country)] or list[(ip, country, port)]"""
     added = 0
-    for ip, cc in items:
+    for item in items:
+        ip, cc = item[0], item[1]
+        port = int(item[2]) if len(item) > 2 else 443
         if valid_ip(ip) and ip not in pool:
-            pool[ip] = (cc or "UN").upper()[:2]
+            pool[ip] = ((cc or "UN").upper()[:2], port)
             added += 1
     sources[name] = {"fetched": len(items), "added": added, "error": None}
     return added
@@ -134,10 +136,66 @@ try:
 except Exception as e:
     fail("bestcf_domains", e)
 
+# 6) 小池地区补充 (IN/BR/TW/MY): 静态种子 + CM中转库 + weduolijia APAC Top10,
+#    逐个用检测接口验出口国家, 通过才入库; 旧小池条目一并复验, 不通过剔除。
+SMALL = {"IN", "BR", "TW", "MY"}
+try:
+    candidates = {}  # (ip, port) -> expected cc
+    seed_path = Path(__file__).with_name("small_pool_seed.json")
+    if seed_path.exists():
+        for row in json.loads(seed_path.read_text(encoding="utf-8")):
+            if row.get("cc") in SMALL and valid_ip(row.get("ip", "")):
+                candidates[(row["ip"], int(row.get("port", 443)))] = row["cc"]
+    for url in ("https://zip.cm.edu.kg/all.txt",
+                "https://raw.githubusercontent.com/weduolijia/-CF-IP/main/raw.all"):
+        try:
+            for line in get(url).splitlines():
+                m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)#([A-Z]{2})\b", line.strip())
+                if m and m.group(3) in SMALL and valid_ip(m.group(1)):
+                    candidates.setdefault((m.group(1), int(m.group(2))), m.group(3))
+        except Exception:
+            pass
+    # 现有小池条目也纳入复验
+    for ip, (cc, port) in list(pool.items()):
+        if cc in SMALL:
+            candidates.setdefault((ip, port), cc)
+    def verify(item):
+        (ip, port), cc = item
+        try:
+            url = "https://api-proxyip-check.pages.dev/check?proxyip=" + urllib.parse.quote(f"{ip}:{port}")
+            d = json.loads(get(url, 20, retries=1))
+            for probe in ("ipv4", "ipv6"):
+                exit_ = (d.get("probe_results", {}).get(probe) or {}).get("exit")
+                if exit_ and (exit_.get("country") or "").upper() == cc:
+                    return (ip, cc, port)
+        except Exception:
+            pass
+        return None
+    with ThreadPoolExecutor(16) as ex:
+        verified = [r for r in ex.map(verify, candidates.items()) if r]
+    if len(verified) < 20:
+        raise RuntimeError(f"small-pool verify too few: {len(verified)}/{len(candidates)}")
+    verified_ips = {ip for ip, _cc, _port in verified}
+    removed = 0
+    for ip, (cc, _port) in list(pool.items()):
+        if cc in SMALL and ip not in verified_ips:
+            del pool[ip]
+            removed += 1
+    added = 0
+    for ip, cc, port in verified:
+        if pool.get(ip) != (cc, port):
+            if ip not in pool:
+                added += 1
+            pool[ip] = (cc, port)
+    sources["small_pool"] = {"fetched": len(candidates), "added": added,
+                             "verified": len(verified), "removed_stale": removed, "error": None}
+except Exception as e:
+    fail("small_pool", e)
+
 # 汇总与落盘 (fail-closed: Xgonce失败或总量过低不覆盖)
 now = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S")
 by_country = {}
-for cc in pool.values():
+for cc, _port in pool.values():
     by_country[cc] = by_country.get(cc, 0) + 1
 stats = {"time": now, "total": len(pool), "by_country": dict(sorted(by_country.items(), key=lambda x: -x[1])),
          "sources": sources, "written": False}
@@ -145,7 +203,7 @@ existing = len(OUT.read_text(encoding="utf-8").splitlines()) if OUT.exists() els
 stats["existing"] = existing
 ok = sources.get("xgonce", {}).get("error") is None and len(pool) >= 100 and len(pool) >= existing * 0.8
 if ok:
-    lines = [f"{cc}|{ip}:443" for ip, cc in sorted(pool.items(), key=lambda x: (x[1], x[0]))]
+    lines = [f"{cc}|{ip}:{port}" for ip, (cc, port) in sorted(pool.items(), key=lambda x: (x[1][0], x[0]))]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     if OUT.exists():
         (OUT.parent / (OUT.name + ".bak")).write_bytes(OUT.read_bytes())
