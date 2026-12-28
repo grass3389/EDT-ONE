@@ -32,7 +32,7 @@ def valid_ip(ip):
     return bool(IPV4.match(ip or "")) and all(int(x) <= 255 for x in ip.split("."))
 
 
-NAMES = {"DE":"德国","US":"美国","NL":"荷兰","FI":"芬兰","PL":"波兰","GB":"英国","CH":"瑞士","FR":"法国","LV":"拉脱维亚","CA":"加拿大","JP":"日本","SG":"新加坡","SE":"瑞典","KR":"韩国","HK":"香港","RU":"俄罗斯","IN":"印度","BR":"巴西","TW":"台湾","MY":"马来西亚","AU":"澳大利亚","IT":"意大利","ES":"西班牙","PT":"葡萄牙","AT":"奥地利","CZ":"捷克","RO":"罗马尼亚","UN":"未知"}
+NAMES = {"DE":"德国","US":"美国","NL":"荷兰","FI":"芬兰","PL":"波兰","GB":"英国","CH":"瑞士","FR":"法国","LV":"拉脱维亚","CA":"加拿大","JP":"日本","SG":"新加坡","SE":"瑞典","KR":"韩国","HK":"香港","RU":"俄罗斯","IN":"印度","BR":"巴西","TW":"台湾","MY":"马来西亚","AU":"澳大利亚","IT":"意大利","ES":"西班牙","PT":"葡萄牙","AT":"奥地利","CZ":"捷克","RO":"罗马尼亚"}
 def flag(cc):
     return "".join(chr(0x1F1E6 + ord(c) - 65) for c in cc) if len(cc)==2 and cc.isalpha() else "🌐"
 def write_readme(stats):
@@ -47,15 +47,22 @@ pool = {}          # ip -> country
 sources = {}       # name -> {fetched, added, error}
 
 def add_source(name, items):
-    """items: list[(ip, country)] or list[(ip, country, port)]"""
-    added = 0
+    """items: list[(ip, country)] or list[(ip, country, port)]
+
+    未知地区 (空/UN/非两位字母) 一律过滤, 不入库, 避免订阅出现 UN 节点。
+    """
+    added = filtered_unknown = 0
     for item in items:
-        ip, cc = item[0], item[1]
+        ip, cc = item[0], (item[1] or "").strip().upper()[:2]
         port = int(item[2]) if len(item) > 2 else 443
+        if len(cc) != 2 or not cc.isalpha() or cc == "UN":
+            filtered_unknown += 1
+            continue
         if valid_ip(ip) and ip not in pool:
-            pool[ip] = ((cc or "UN").upper()[:2], port)
+            pool[ip] = (cc, port)
             added += 1
-    sources[name] = {"fetched": len(items), "added": added, "error": None}
+    sources[name] = {"fetched": len(items), "added": added,
+                     "filtered_unknown": filtered_unknown, "error": None}
     return added
 
 def fail(name, e):
@@ -95,7 +102,7 @@ try:
 except Exception as e:
     fail("wshdliu", e)
 
-# 4) Mingyu (无地区, 用 ip-api batch 补归属, 失败计UN)
+# 4) Mingyu (无地区, 用 ip-api batch 补归属, 查不到地区的过滤)
 try:
     text = get("https://ipdb.api.030101.xyz/?type=bestproxy")
     ips = [line.split(":")[0].strip() for line in text.splitlines() if line.strip()]
@@ -106,10 +113,10 @@ try:
             data=json.dumps(ips).encode(), headers={**UA, "Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=20) as r:
             for row in json.load(r):
-                cc_map[row.get("query")] = row.get("countryCode") or "UN"
+                cc_map[row.get("query")] = row.get("countryCode") or ""
     except Exception:
         pass
-    add_source("mingyu", [(ip, cc_map.get(ip, "UN")) for ip in ips])
+    add_source("mingyu", [(ip, cc_map.get(ip, "")) for ip in ips])
 except Exception as e:
     fail("mingyu", e)
 
@@ -125,7 +132,7 @@ try:
             for probe in ("ipv6", "ipv4"):
                 exit_ = (d.get("probe_results", {}).get(probe) or {}).get("exit")
                 if exit_ and valid_ip(exit_.get("ip", "")):
-                    return (exit_["ip"], exit_.get("country") or "UN")
+                    return (exit_["ip"], exit_.get("country") or "")
         except Exception:
             pass
         return None
@@ -151,7 +158,7 @@ except Exception as e:
 #    - 自动剔除 (全部已知地区): 全量档复验池内全部现有条目, 出口国家不对、
 #      TLS 错误/超时、无响应、HTTP 状态异常任一即剔除; 失败条目进
 #      failed.json 黑名单 (7 天), 轻量档来源池重新带入也会被剔除防回流,
-#      过期后全量档可复验恢复。未知 UN 不接入补充也不复验。
+#      过期后全量档可复验恢复。未知地区 (UN/空) 全部来源均过滤, 不入库。
 #    检测接口用量约: 全量轮 ~2300 次 x 3 轮, 合计约 7000 次/天,
 #    远低于每日 10 万次上限。
 SMALL = {"IN", "BR", "MY"}
@@ -527,6 +534,7 @@ except Exception as e:
     sources["small_pool"] = sources["supplement"]
 
 # 汇总与落盘 (fail-closed: Xgonce失败或总量过低不覆盖)
+pool = {ip: v for ip, v in pool.items() if v[0] != "UN"}  # 未知地区兜底过滤
 now = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S")
 by_country = {}
 for cc, _port in pool.values():
