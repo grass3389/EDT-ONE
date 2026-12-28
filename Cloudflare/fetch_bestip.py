@@ -122,8 +122,7 @@ def fetch_cmin2():
 
 def write_docs(now, region_stats, cmin2_stats):
     lines = ["# 优选IP生成器", "",
-             f"更新于 {now.strftime('%Y-%m-%d %H:%M:%S')} (Asia/Shanghai) · 每 6 小时自动抓取一次（00/06/12/18）", "",
-             "格式兼容 CMIN2 / EDT ADDAPI：`IP:port#备注`，可直接填优选订阅生成。", ""]
+             f"更新于 {now.strftime('%Y-%m-%d %H:%M:%S')}", ""]
     if region_stats:
         lines += [f"## 地区优选 bestip.txt（每地区 {PER_REGION} 个，共 {region_stats['picked']} 个）", "",
                   f"上游 CM 中转IP库 {region_stats['upstream_total']} 条，只保留 ProxyIP 所在地区过滤后 {region_stats['filtered']} 条（全量见 bestip-all.txt）。", ""]
