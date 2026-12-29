@@ -1,8 +1,8 @@
 {
-  "time": "2026-12-29 15:43:03",
+  "time": "2026-12-29 15:52:35",
   "region": {
     "upstream_total": 5895,
-    "filtered": 8407,
+    "filtered": 8364,
     "picked": 190,
     "filtered_below_min": {},
     "min_proxyip": 5,
@@ -43,16 +43,16 @@
         "added": 49
       },
       "sanzang": {
-        "added": 288
+        "added": 247
       },
       "gslege": {
-        "added": 71
+        "added": 57
       },
       "us_official": {
-        "added": 52
+        "added": 51
       },
       "proxyip_pool": {
-        "added": 1266
+        "added": 1274
       },
       "weduolijia": {
         "added": 1230,
@@ -64,20 +64,23 @@
         }
       },
       "countrymerge": {
-        "added": 1113,
+        "added": 1114,
         "by_region": {
           "HK": 400,
           "IN": 46,
-          "KR": 215,
+          "KR": 216,
           "MY": 5,
           "RU": 47,
           "TW": 400
         }
+      },
+      "ipdb_bestcf": {
+        "added": 0
       }
     },
     "by_region": {
       "HK": {
-        "full": 923,
+        "full": 918,
         "picked": 10,
         "quota": 10,
         "proxyip": 100,
@@ -88,7 +91,7 @@
         }
       },
       "JP": {
-        "full": 271,
+        "full": 267,
         "picked": 10,
         "quota": 10,
         "proxyip": 100,
@@ -99,18 +102,18 @@
         }
       },
       "SG": {
-        "full": 276,
+        "full": 267,
         "picked": 10,
         "quota": 10,
         "proxyip": 100,
         "sources": {
           "cdngogo": 3,
-          "bigshark": 3,
-          "tiancheng2": 4
+          "bigshark": 2,
+          "tiancheng2": 5
         }
       },
       "KR": {
-        "full": 707,
+        "full": 703,
         "picked": 10,
         "quota": 10,
         "proxyip": 99,
@@ -121,15 +124,14 @@
         }
       },
       "TW": {
-        "full": 845,
+        "full": 843,
         "picked": 10,
         "quota": 10,
         "proxyip": 75,
         "sources": {
           "bigshark": 1,
-          "tiancheng2": 4,
-          "tiancheng1": 4,
-          "sanzang": 1
+          "tiancheng2": 5,
+          "tiancheng1": 4
         }
       },
       "IN": {
@@ -156,18 +158,18 @@
         }
       },
       "DE": {
-        "full": 1246,
+        "full": 1247,
         "picked": 10,
         "quota": 10,
         "proxyip": 223,
         "sources": {
           "cdngogo": 1,
-          "sanzang": 3,
-          "gslege": 6
+          "sanzang": 6,
+          "gslege": 3
         }
       },
       "US": {
-        "full": 1162,
+        "full": 1141,
         "picked": 10,
         "quota": 10,
         "proxyip": 73,
@@ -177,14 +179,13 @@
         }
       },
       "NL": {
-        "full": 1046,
+        "full": 1045,
         "picked": 10,
         "quota": 10,
         "proxyip": 67,
         "sources": {
           "cdngogo": 1,
-          "sanzang": 3,
-          "gslege": 6
+          "gslege": 9
         }
       },
       "CH": {
@@ -198,12 +199,13 @@
         }
       },
       "FI": {
-        "full": 631,
+        "full": 632,
         "picked": 10,
         "quota": 10,
         "proxyip": 60,
         "sources": {
-          "proxyip-pool": 10
+          "sanzang": 1,
+          "proxyip-pool": 9
         }
       },
       "FR": {
@@ -266,25 +268,27 @@
         }
       },
       "RU": {
-        "full": 92,
+        "full": 93,
         "picked": 10,
         "quota": 10,
         "proxyip": 40,
         "sources": {
-          "proxyip-pool": 10
+          "sanzang": 1,
+          "proxyip-pool": 9
         }
       }
     },
     "verify": {
       "tested": 380,
-      "passed": 357,
+      "passed": 350,
       "reasons": {
-        "loc-ok": 322,
-        "TimeoutError": 9,
-        "status=200": 10,
-        "SSLError": 2,
-        "SSLCertVerificationError": 2,
-        "official": 35
+        "loc-ok": 315,
+        "TimeoutError": 10,
+        "status=200": 9,
+        "SSLCertVerificationError": 5,
+        "SSLError": 5,
+        "official": 35,
+        "SSLEOFError": 1
       }
     }
   },
