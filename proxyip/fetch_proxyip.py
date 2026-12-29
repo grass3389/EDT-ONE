@@ -103,7 +103,7 @@ except Exception as e:
 # 5b) 优质补充源提升为基础源 (2026-12-29 按比例抽样复测, 每源10%上限200下限20:
 #     xgonce 98.5%(65/66)/bestcf域名 100%(20/20)/tg按国家 82.5%(94/114)/
 #     CM精选 97.1%(135/139) 保留基础; weduo精选 45%/wshdliu 45%/
-#     mingyu 0%(0/20)/CFnew 0%(0/200)/IPDB全量 4.2%/weduo全量 12% 留补充池;
+#     mingyu全量2.5%(3/119)/IPDB全量 4.2%/weduo全量 12% 留补充池; CFnew全量0/8573已移除;
 #     Xiaobei09 源已断移除)
 #     tg-proxy-fetcher 按国家 (上游已验活, 1131 条)
 try:
@@ -191,8 +191,8 @@ try:
         if cc in SUPPLEMENT and valid_ip(ip):
             raw_candidates.setdefault((ip, int(port)), (cc, tier))
     # tier0 weduo精选(比例抽样45%) / tier1 wshdliu(45%)
-    # tier2 CFnew JP·HK·SG (0/200) / tier3 OTC分类(68.4%, 与tg基础源同批数据重叠)
-    # tier4 mingyu bestproxy(0/20)+IPDB proxy全量(4.2%)
+    # tier3 OTC分类(68.4%, 与tg基础源同批数据重叠) / CFnew全量0/8573已移除(2026-12-29)
+    # tier4 mingyu bestproxy(全量3/119)+IPDB proxy全量(4.2%)
     # tier5 CM中转 (98.5%, 量大保持补充补缺口) / tier6 weduo全量(东亚+小池, 12%); 全部先去重再验活
     try:
         for line in get("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/raw.all").splitlines():
@@ -208,12 +208,6 @@ try:
             m = re.match(r"((?:\d{1,3}\.){3}\d{1,3})(?::(\d+))?(?:#([A-Z]{2}))?", line.strip())
             if m and m.group(3): _cand(m.group(1), int(m.group(2) or 443), m.group(3), 4)
     except Exception: pass
-    for cc in ("JP", "HK", "SG"):
-        try:
-            for line in get(f"https://raw.githubusercontent.com/byJoey/cfnew-ipdb/main/country/{cc}.txt", 15, retries=1).splitlines():
-                m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)", line.strip())
-                if m: _cand(m.group(1), m.group(2), cc, 2)
-        except Exception: pass
     for fname in ("【ISP_运营商原生宽带】.json", "【BIZ_商业企业专线】.json", "【EDU_高校教育科研】.json"):
         try:
             url = "https://raw.githubusercontent.com/sinspired/tg-proxy-fetcher/main/data/proxyip/" + urllib.parse.quote(fname)
