@@ -1,17 +1,17 @@
 {
-  "time": "2026-12-29 15:04:27",
+  "time": "2026-12-29 15:43:03",
   "region": {
     "upstream_total": 5895,
-    "filtered": 8338,
+    "filtered": 8407,
     "picked": 190,
     "filtered_below_min": {},
     "min_proxyip": 5,
     "quota_mode": "follow-exit-pool",
     "quota_total": 190,
     "regions": [
+      "HK",
       "JP",
       "SG",
-      "HK",
       "KR",
       "TW",
       "IN",
@@ -52,7 +52,7 @@
         "added": 52
       },
       "proxyip_pool": {
-        "added": 1205
+        "added": 1266
       },
       "weduolijia": {
         "added": 1230,
@@ -64,11 +64,11 @@
         }
       },
       "countrymerge": {
-        "added": 1115,
+        "added": 1113,
         "by_region": {
           "HK": 400,
-          "IN": 45,
-          "KR": 218,
+          "IN": 46,
+          "KR": 215,
           "MY": 5,
           "RU": 47,
           "TW": 400
@@ -76,6 +76,17 @@
       }
     },
     "by_region": {
+      "HK": {
+        "full": 923,
+        "picked": 10,
+        "quota": 10,
+        "proxyip": 100,
+        "sources": {
+          "cdngogo": 1,
+          "bigshark": 3,
+          "tiancheng2": 6
+        }
+      },
       "JP": {
         "full": 271,
         "picked": 10,
@@ -88,7 +99,7 @@
         }
       },
       "SG": {
-        "full": 277,
+        "full": 276,
         "picked": 10,
         "quota": 10,
         "proxyip": 100,
@@ -98,22 +109,11 @@
           "tiancheng2": 4
         }
       },
-      "HK": {
-        "full": 898,
-        "picked": 10,
-        "quota": 10,
-        "proxyip": 73,
-        "sources": {
-          "cdngogo": 1,
-          "bigshark": 3,
-          "tiancheng2": 6
-        }
-      },
       "KR": {
-        "full": 700,
+        "full": 707,
         "picked": 10,
         "quota": 10,
-        "proxyip": 61,
+        "proxyip": 99,
         "sources": {
           "cdngogo": 4,
           "bigshark": 1,
@@ -121,21 +121,22 @@
         }
       },
       "TW": {
-        "full": 842,
+        "full": 845,
         "picked": 10,
         "quota": 10,
-        "proxyip": 51,
+        "proxyip": 75,
         "sources": {
           "bigshark": 1,
-          "tiancheng2": 5,
-          "tiancheng1": 4
+          "tiancheng2": 4,
+          "tiancheng1": 4,
+          "sanzang": 1
         }
       },
       "IN": {
         "full": 86,
         "picked": 10,
         "quota": 10,
-        "proxyip": 40,
+        "proxyip": 38,
         "sources": {
           "cdngogo": 6,
           "bigshark": 1,
@@ -144,10 +145,10 @@
         }
       },
       "MY": {
-        "full": 60,
+        "full": 61,
         "picked": 10,
         "quota": 10,
-        "proxyip": 13,
+        "proxyip": 14,
         "sources": {
           "cdngogo": 2,
           "sanzang": 2,
@@ -155,10 +156,10 @@
         }
       },
       "DE": {
-        "full": 1243,
+        "full": 1246,
         "picked": 10,
         "quota": 10,
-        "proxyip": 225,
+        "proxyip": 223,
         "sources": {
           "cdngogo": 1,
           "sanzang": 3,
@@ -166,17 +167,17 @@
         }
       },
       "US": {
-        "full": 1159,
+        "full": 1162,
         "picked": 10,
         "quota": 10,
-        "proxyip": 70,
+        "proxyip": 73,
         "sources": {
           "bigshark": 3,
           "tiancheng1": 7
         }
       },
       "NL": {
-        "full": 1044,
+        "full": 1046,
         "picked": 10,
         "quota": 10,
         "proxyip": 67,
@@ -197,7 +198,7 @@
         }
       },
       "FI": {
-        "full": 630,
+        "full": 631,
         "picked": 10,
         "quota": 10,
         "proxyip": 60,
@@ -215,7 +216,7 @@
         }
       },
       "GB": {
-        "full": 261,
+        "full": 262,
         "picked": 10,
         "quota": 10,
         "proxyip": 60,
@@ -225,7 +226,7 @@
         }
       },
       "LV": {
-        "full": 195,
+        "full": 196,
         "picked": 10,
         "quota": 10,
         "proxyip": 60,
@@ -254,10 +255,10 @@
         }
       },
       "CA": {
-        "full": 61,
+        "full": 67,
         "picked": 10,
         "quota": 10,
-        "proxyip": 53,
+        "proxyip": 58,
         "sources": {
           "bigshark": 2,
           "screener": 4,
@@ -265,10 +266,10 @@
         }
       },
       "RU": {
-        "full": 75,
+        "full": 92,
         "picked": 10,
         "quota": 10,
-        "proxyip": 23,
+        "proxyip": 40,
         "sources": {
           "proxyip-pool": 10
         }
@@ -279,8 +280,8 @@
       "passed": 357,
       "reasons": {
         "loc-ok": 322,
-        "status=200": 10,
         "TimeoutError": 9,
+        "status=200": 10,
         "SSLError": 2,
         "SSLCertVerificationError": 2,
         "official": 35
