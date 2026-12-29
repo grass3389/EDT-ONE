@@ -152,6 +152,37 @@ try:
 except Exception as e:
     fail("bestcf_domains", e)
 
+# 5b) 优质补充源提升为基础源 (2026-12-29 抽样验活: tg按国家 72% (29/40),
+#     weduo精选 48% (19/40); CM中转 100% (40/40) 但量 5230 太大,
+#     保持补充源补缺口; CFnew/IPDB全量/weduo全量抽样接近 0%, 留补充池)
+#     tg-proxy-fetcher 按国家 (上游已验活, 1131 条)
+try:
+    items = []
+    for cc in ("DE", "US", "NL", "FI", "PL", "GB", "CH", "FR", "LV", "CA",
+               "SE", "RU", "BR", "HK", "JP", "KR", "TW", "SG", "IN", "MY"):
+        try:
+            url = "https://raw.githubusercontent.com/sinspired/tg-proxy-fetcher/main/data/proxyip/" + urllib.parse.quote(f"{cc}_{NAMES[cc]}.txt")
+            for line in get(url, 15, retries=1).splitlines():
+                m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)", line.strip())
+                if m: items.append((m.group(1), cc, int(m.group(2))))
+        except Exception:
+            continue
+    if not items:
+        raise RuntimeError("tg-proxy-fetcher empty")
+    add_source("tg_fetcher", items)
+except Exception as e:
+    fail("tg_fetcher", e)
+
+# 5c) weduolijia 精选 raw.all (68 条)
+try:
+    items = []
+    for line in get("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/raw.all").splitlines():
+        m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)#([A-Z]{2})\b", line.strip())
+        if m: items.append((m.group(1), m.group(3), int(m.group(2))))
+    add_source("weduo_curated", items)
+except Exception as e:
+    fail("weduo_curated", e)
+
 # 6) 地区补充 (全部已知地区, 未知UN不接入): 静态种子 + weduolijia APAC + CM中转库,
 #    逐个用检测接口验出口国家, 通过才入库。检测接口有每日请求上限, 验活分两档:
 #    - 全量档 (默认 auto/full, 定时三轮 06:07/14:07/22:07 北京时间、间隔 8 小时，均为全量):
@@ -202,23 +233,9 @@ try:
     def _cand(ip, port, cc, tier):
         if cc in SUPPLEMENT and valid_ip(ip):
             raw_candidates.setdefault((ip, int(port)), (cc, tier))
-    # tier0 weduo精选 / tier1 tg-proxy-fetcher按国家 / tier2 CFnew JP·HK·SG
-    # tier3 OTC分类(ISP/BIZ/EDU, 上游暂无GOV文件) / tier4 IPDB proxy全量
-    # tier5 CM中转 / tier6 weduo全量(东亚+小池); 全部先去重再验活
-    try:
-        for line in get("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/raw.all").splitlines():
-            m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)#([A-Z]{2})\b", line.strip())
-            if m: _cand(m.group(1), m.group(2), m.group(3), 0)
-    except Exception: pass
-    for cc in sorted(SUPPLEMENT):
-        name = NAMES.get(cc)
-        if not name: continue
-        try:
-            url = "https://raw.githubusercontent.com/sinspired/tg-proxy-fetcher/main/data/proxyip/" + urllib.parse.quote(f"{cc}_{name}.txt")
-            for line in get(url, 15, retries=1).splitlines():
-                m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)", line.strip())
-                if m: _cand(m.group(1), m.group(2), cc, 1)
-        except Exception: pass
+    # tier2 CFnew JP·HK·SG (抽样验活 0%)
+    # tier3 OTC分类(ISP/BIZ/EDU, 与tg基础源重叠, 上游暂无GOV文件) / tier4 IPDB proxy全量 (抽样 0%)
+    # tier5 CM中转 (抽样 100%, 量大保持补充补缺口) / tier6 weduo全量(东亚+小池, 抽样 2%); 全部先去重再验活
     for cc in ("JP", "HK", "SG"):
         try:
             for line in get(f"https://raw.githubusercontent.com/byJoey/cfnew-ipdb/main/country/{cc}.txt", 15, retries=1).splitlines():
