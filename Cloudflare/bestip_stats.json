@@ -1,5 +1,5 @@
 {
-  "time": "2026-12-29 15:53:30",
+  "time": "2026-12-29 15:54:24",
   "region": {
     "upstream_total": 5895,
     "filtered": 8376,
@@ -30,9 +30,6 @@
       "RU"
     ],
     "sources": {
-      "ipdb_bestcf": {
-        "added": 10
-      },
       "cdngogo": {
         "added": 25
       },
@@ -44,6 +41,9 @@
       },
       "tiancheng1": {
         "added": 49
+      },
+      "ipdb_bestcf": {
+        "added": 10
       },
       "sanzang": {
         "added": 237
@@ -96,9 +96,9 @@
         "quota": 10,
         "proxyip": 100,
         "sources": {
-          "cdngogo": 3,
+          "cdngogo": 4,
           "bigshark": 3,
-          "tiancheng2": 4
+          "tiancheng2": 3
         }
       },
       "SG": {
@@ -118,9 +118,9 @@
         "quota": 10,
         "proxyip": 97,
         "sources": {
-          "cdngogo": 3,
+          "cdngogo": 4,
           "bigshark": 1,
-          "tiancheng2": 6
+          "tiancheng2": 5
         }
       },
       "TW": {
@@ -174,7 +174,8 @@
         "quota": 10,
         "proxyip": 76,
         "sources": {
-          "ipdb-bestcf": 10
+          "bigshark": 3,
+          "tiancheng1": 7
         }
       },
       "NL": {
@@ -279,14 +280,14 @@
     },
     "verify": {
       "tested": 380,
-      "passed": 356,
+      "passed": 359,
       "reasons": {
-        "loc-ok": 311,
-        "TimeoutError": 10,
+        "loc-ok": 317,
+        "TimeoutError": 8,
         "status=200": 9,
-        "SSLError": 2,
+        "SSLError": 1,
         "SSLCertVerificationError": 2,
-        "official": 45,
+        "official": 42,
         "SSLEOFError": 1
       }
     }
