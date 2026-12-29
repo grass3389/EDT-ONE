@@ -132,6 +132,7 @@ try:
         if m: _by_cc.setdefault(m.group(3), []).append((m.group(1), m.group(3), int(m.group(2))))
     items = []
     for cc, lst in _by_cc.items():
+        if cc not in ("DE","US","NL","FI","PL","GB","CH","FR","LV","CA","SE","RU","BR","HK","JP","KR","TW","SG","IN","MY"): continue
         lst.sort(key=lambda x: _hl.sha1(f"{x[0]}:{x[2]}".encode()).hexdigest())
         items += lst[:100]
     add_source("cm_curated", items)
