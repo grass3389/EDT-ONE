@@ -72,7 +72,7 @@ def fail(name, e):
 try:
     text = get("https://raw.githubusercontent.com/xgonce/Cloudflare_IP/refs/heads/main/result.csv")
     rows = list(csv.DictReader(io.StringIO(text)))
-    items = [(r.get("IP", "").strip(), (r.get("CF归属国") or "").strip()) for r in rows]
+    items = [(r.get("IP", "").strip(), (r.get("CF归属国") or "").strip(), int(r.get("端口") or 443)) for r in rows]
     add_source("xgonce", items)
 except Exception as e:
     fail("xgonce", e)
@@ -189,18 +189,45 @@ try:
         for row in json.loads(seed_path.read_text(encoding="utf-8")):
             if row.get("cc") in SUPPLEMENT and valid_ip(row.get("ip", "")):
                 seed_candidates[(row["ip"], int(row.get("port", 443)))] = row["cc"]
-    raw_candidates = {}    # (ip, port) -> (cc, tier) 优先级: weduo精选0 > CM1 > weduo全量2(仅东亚)
-    for tier, (url, allowed) in enumerate((
-            ("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/raw.all", SUPPLEMENT),
-            ("https://zip.cm.edu.kg/all.txt", SUPPLEMENT),
-            ("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/all.txt", EAST | SMALL))):
+    raw_candidates = {}    # (ip, port) -> (cc, tier) 优先级见下, 全部验出口通过才入库
+    def _cand(ip, port, cc, tier):
+        if cc in SUPPLEMENT and valid_ip(ip):
+            raw_candidates.setdefault((ip, int(port)), (cc, tier))
+    # tier0 weduo精选 / tier1 tg-proxy-fetcher按国家 / tier2 CFnew JP·HK·SG
+    # tier3 OTC分类(ISP/BIZ/EDU, 上游暂无GOV文件) / tier4 CM中转 / tier5 weduo全量(东亚+小池)
+    try:
+        for line in get("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/raw.all").splitlines():
+            m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)#([A-Z]{2})\b", line.strip())
+            if m: _cand(m.group(1), m.group(2), m.group(3), 0)
+    except Exception: pass
+    for cc in sorted(SUPPLEMENT):
+        name = NAMES.get(cc)
+        if not name: continue
+        try:
+            url = "https://raw.githubusercontent.com/sinspired/tg-proxy-fetcher/main/data/proxyip/" + urllib.parse.quote(f"{cc}_{name}.txt")
+            for line in get(url, 15, retries=1).splitlines():
+                m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)", line.strip())
+                if m: _cand(m.group(1), m.group(2), cc, 1)
+        except Exception: pass
+    for cc in ("JP", "HK", "SG"):
+        try:
+            for line in get(f"https://raw.githubusercontent.com/byJoey/cfnew-ipdb/main/country/{cc}.txt", 15, retries=1).splitlines():
+                m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)", line.strip())
+                if m: _cand(m.group(1), m.group(2), cc, 2)
+        except Exception: pass
+    for fname in ("【ISP_运营商原生宽带】.json", "【BIZ_商业企业专线】.json", "【EDU_高校教育科研】.json"):
+        try:
+            url = "https://raw.githubusercontent.com/sinspired/tg-proxy-fetcher/main/data/proxyip/" + urllib.parse.quote(fname)
+            for row in json.loads(get(url, 20, retries=1)):
+                _cand(row.get("ip", ""), row.get("port", 443), (row.get("country") or "").upper(), 3)
+        except Exception: pass
+    for tier, (url, allowed) in ((4, ("https://zip.cm.edu.kg/all.txt", SUPPLEMENT)),
+            (5, ("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/all.txt", EAST | SMALL))):
         try:
             for line in get(url).splitlines():
                 m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)#([A-Z]{2})\b", line.strip())
-                if m and m.group(3) in allowed and valid_ip(m.group(1)):
-                    raw_candidates.setdefault((m.group(1), int(m.group(2))), (m.group(3), tier))
-        except Exception:
-            pass
+                if m and m.group(3) in allowed: _cand(m.group(1), m.group(2), m.group(3), tier)
+        except Exception: pass
     if not raw_candidates and not seed_candidates:
         raise RuntimeError("supplement candidates empty")
 
