@@ -102,21 +102,30 @@ try:
 except Exception as e:
     fail("wshdliu", e)
 
-# 4) Mingyu (无地区, 用 ip-api batch 补归属, 查不到地区的过滤)
+# 4) Mingyu/IPDB bestproxy (带地区标记 ip#CC, 缺标记的用 ip-api batch 补归属)
 try:
-    text = get("https://ipdb.api.030101.xyz/?type=bestproxy")
-    ips = [line.split(":")[0].strip() for line in text.splitlines() if line.strip()]
-    cc_map = {}
-    try:
-        req = urllib.request.Request(
-            "http://ip-api.com/batch?fields=query,countryCode",
-            data=json.dumps(ips).encode(), headers={**UA, "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=20) as r:
-            for row in json.load(r):
-                cc_map[row.get("query")] = row.get("countryCode") or ""
-    except Exception:
-        pass
-    add_source("mingyu", [(ip, cc_map.get(ip, "")) for ip in ips])
+    text = get("https://ipdb.api.030101.xyz/?type=bestproxy&country=true")
+    items, missing = [], []
+    for line in text.splitlines():
+        m = re.match(r"((?:\d{1,3}\.){3}\d{1,3})(?::(\d+))?(?:#([A-Z]{2}))?", line.strip())
+        if not m: continue
+        if m.group(3):
+            items.append((m.group(1), m.group(3), int(m.group(2) or 443)))
+        else:
+            missing.append(m.group(1))
+    if missing:
+        cc_map = {}
+        try:
+            req = urllib.request.Request(
+                "http://ip-api.com/batch?fields=query,countryCode",
+                data=json.dumps(missing[:100]).encode(), headers={**UA, "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                for row in json.load(r):
+                    cc_map[row.get("query")] = row.get("countryCode") or ""
+        except Exception:
+            pass
+        items += [(ip, cc_map.get(ip, "")) for ip in missing]
+    add_source("mingyu", items)
 except Exception as e:
     fail("mingyu", e)
 
@@ -194,7 +203,8 @@ try:
         if cc in SUPPLEMENT and valid_ip(ip):
             raw_candidates.setdefault((ip, int(port)), (cc, tier))
     # tier0 weduo精选 / tier1 tg-proxy-fetcher按国家 / tier2 CFnew JP·HK·SG
-    # tier3 OTC分类(ISP/BIZ/EDU, 上游暂无GOV文件) / tier4 CM中转 / tier5 weduo全量(东亚+小池)
+    # tier3 OTC分类(ISP/BIZ/EDU, 上游暂无GOV文件) / tier4 IPDB proxy全量
+    # tier5 CM中转 / tier6 weduo全量(东亚+小池); 全部先去重再验活
     try:
         for line in get("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/raw.all").splitlines():
             m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)#([A-Z]{2})\b", line.strip())
@@ -221,8 +231,34 @@ try:
             for row in json.loads(get(url, 20, retries=1)):
                 _cand(row.get("ip", ""), row.get("port", 443), (row.get("country") or "").upper(), 3)
         except Exception: pass
-    for tier, (url, allowed) in ((4, ("https://zip.cm.edu.kg/all.txt", SUPPLEMENT)),
-            (5, ("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/all.txt", EAST | SMALL))):
+    # IPDB proxy 全量 (不带地区): 先与池内/种子/已有候选去重,
+    # 再用 ip-api batch 补归属, 只留补充地区, 验出口通过才入库
+    try:
+        known_ips = set(pool) | {ip for ip, _p in seed_candidates} | {ip for ip, _p in raw_candidates}
+        fresh = []
+        for line in get("https://ipdb.api.030101.xyz/?type=proxy&country=true", 20, retries=1).splitlines():
+            m = re.match(r"((?:\d{1,3}\.){3}\d{1,3})(?::(\d+))?(?:#([A-Z]{2}))?", line.strip())
+            if m and m.group(1) not in known_ips:
+                known_ips.add(m.group(1))
+                fresh.append((m.group(1), int(m.group(2) or 443), m.group(3) or ""))
+        need_cc = [ip for ip, _p, cc in fresh if not cc]
+        cc_map = {}
+        for i in range(0, len(need_cc), 100):
+            try:
+                req = urllib.request.Request(
+                    "http://ip-api.com/batch?fields=query,countryCode",
+                    data=json.dumps(need_cc[i:i+100]).encode(),
+                    headers={**UA, "Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    for row in json.load(r):
+                        cc_map[row.get("query")] = row.get("countryCode") or ""
+            except Exception:
+                pass
+        for ip, port, cc in fresh:
+            _cand(ip, port, cc or cc_map.get(ip, ""), 4)
+    except Exception: pass
+    for tier, (url, allowed) in ((5, ("https://zip.cm.edu.kg/all.txt", SUPPLEMENT)),
+            (6, ("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/all.txt", EAST | SMALL))):
         try:
             for line in get(url).splitlines():
                 m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)#([A-Z]{2})\b", line.strip())
