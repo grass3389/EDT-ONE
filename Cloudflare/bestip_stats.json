@@ -1,9 +1,9 @@
 {
-  "time": "2026-12-30 05:37:40",
+  "time": "2026-12-30 07:04:38",
   "region": {
     "upstream_total": 5895,
-    "filtered": 8754,
-    "picked": 197,
+    "filtered": 8741,
+    "picked": 196,
     "filtered_below_min": {},
     "min_proxyip": 5,
     "quota_mode": "follow-exit-pool",
@@ -44,23 +44,23 @@
         "added": 53
       },
       "sanzang": {
-        "added": 233
+        "added": 243
       },
       "gslege": {
-        "added": 72
+        "added": 57
       },
       "us_official": {
-        "added": 70
+        "added": 71
       },
       "proxyip_pool": {
-        "added": 2155
+        "added": 2145
       },
       "weduolijia": {
-        "added": 1240,
+        "added": 1238,
         "by_region": {
           "HK": 400,
           "KR": 400,
-          "MY": 48,
+          "MY": 46,
           "TW": 392
         }
       },
@@ -78,10 +78,10 @@
     },
     "by_region": {
       "JP": {
-        "full": 282,
+        "full": 281,
         "picked": 10,
         "quota": 10,
-        "proxyip": 134,
+        "proxyip": 133,
         "sources": {
           "cdngogo": 5,
           "bigshark": 3,
@@ -89,10 +89,10 @@
         }
       },
       "SG": {
-        "full": 248,
+        "full": 243,
         "picked": 10,
         "quota": 10,
-        "proxyip": 107,
+        "proxyip": 108,
         "sources": {
           "cdngogo": 1,
           "bigshark": 3,
@@ -100,7 +100,7 @@
         }
       },
       "HK": {
-        "full": 907,
+        "full": 908,
         "picked": 10,
         "quota": 10,
         "proxyip": 100,
@@ -111,18 +111,18 @@
         }
       },
       "KR": {
-        "full": 696,
+        "full": 697,
         "picked": 10,
         "quota": 10,
         "proxyip": 93,
         "sources": {
-          "cdngogo": 6,
+          "cdngogo": 5,
           "bigshark": 3,
-          "tiancheng2": 1
+          "tiancheng2": 2
         }
       },
       "TW": {
-        "full": 846,
+        "full": 847,
         "picked": 10,
         "quota": 10,
         "proxyip": 70,
@@ -150,15 +150,15 @@
         "quota": 10,
         "proxyip": 8,
         "sources": {
-          "proxyip-pool": 8,
-          "weduolijia": 2
+          "sanzang": 3,
+          "proxyip-pool": 7
         }
       },
       "US": {
-        "full": 1518,
+        "full": 1509,
         "picked": 10,
         "quota": 10,
-        "proxyip": 598,
+        "proxyip": 591,
         "sources": {
           "cdngogo": 2,
           "bigshark": 3,
@@ -180,11 +180,10 @@
         "full": 1050,
         "picked": 10,
         "quota": 10,
-        "proxyip": 164,
+        "proxyip": 163,
         "sources": {
           "cdngogo": 1,
-          "sanzang": 1,
-          "gslege": 8
+          "gslege": 9
         }
       },
       "FI": {
@@ -209,7 +208,7 @@
         "full": 246,
         "picked": 10,
         "quota": 10,
-        "proxyip": 104,
+        "proxyip": 105,
         "sources": {
           "proxyip-pool": 10
         }
@@ -227,17 +226,17 @@
         "full": 131,
         "picked": 10,
         "quota": 10,
-        "proxyip": 89,
+        "proxyip": 87,
         "sources": {
           "bigshark": 2,
           "proxyip-pool": 8
         }
       },
       "SE": {
-        "full": 78,
+        "full": 77,
         "picked": 10,
         "quota": 10,
-        "proxyip": 67,
+        "proxyip": 66,
         "sources": {
           "proxyip-pool": 10
         }
@@ -267,32 +266,32 @@
         "full": 89,
         "picked": 10,
         "quota": 10,
-        "proxyip": 37,
+        "proxyip": 36,
         "sources": {
           "proxyip-pool": 10
         }
       },
       "BR": {
         "full": 7,
-        "picked": 7,
+        "picked": 6,
         "quota": 10,
         "proxyip": 6,
         "sources": {
-          "proxyip-pool": 6,
+          "proxyip-pool": 5,
           "cm": 1
         }
       }
     },
     "verify": {
       "tested": 387,
-      "passed": 364,
+      "passed": 363,
       "reasons": {
-        "loc-ok": 327,
-        "status=200": 6,
-        "TimeoutError": 6,
+        "loc-ok": 326,
+        "status=200": 7,
+        "SSLCertVerificationError": 7,
+        "TimeoutError": 5,
         "SSLError": 3,
-        "SSLCertVerificationError": 5,
-        "ConnectionRefusedError": 3,
+        "ConnectionRefusedError": 2,
         "official": 37
       }
     }
