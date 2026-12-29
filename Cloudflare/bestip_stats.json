@@ -1,8 +1,8 @@
 {
-  "time": "2026-12-29 15:52:35",
+  "time": "2026-12-29 15:53:30",
   "region": {
     "upstream_total": 5895,
-    "filtered": 8364,
+    "filtered": 8376,
     "picked": 190,
     "filtered_below_min": {},
     "min_proxyip": 5,
@@ -30,6 +30,9 @@
       "RU"
     ],
     "sources": {
+      "ipdb_bestcf": {
+        "added": 10
+      },
       "cdngogo": {
         "added": 25
       },
@@ -43,7 +46,7 @@
         "added": 49
       },
       "sanzang": {
-        "added": 247
+        "added": 237
       },
       "gslege": {
         "added": 57
@@ -52,7 +55,7 @@
         "added": 51
       },
       "proxyip_pool": {
-        "added": 1274
+        "added": 1275
       },
       "weduolijia": {
         "added": 1230,
@@ -73,14 +76,11 @@
           "RU": 47,
           "TW": 400
         }
-      },
-      "ipdb_bestcf": {
-        "added": 0
       }
     },
     "by_region": {
       "HK": {
-        "full": 918,
+        "full": 920,
         "picked": 10,
         "quota": 10,
         "proxyip": 100,
@@ -91,36 +91,36 @@
         }
       },
       "JP": {
-        "full": 267,
-        "picked": 10,
-        "quota": 10,
-        "proxyip": 100,
-        "sources": {
-          "cdngogo": 4,
-          "bigshark": 3,
-          "tiancheng2": 3
-        }
-      },
-      "SG": {
-        "full": 267,
+        "full": 271,
         "picked": 10,
         "quota": 10,
         "proxyip": 100,
         "sources": {
           "cdngogo": 3,
-          "bigshark": 2,
-          "tiancheng2": 5
+          "bigshark": 3,
+          "tiancheng2": 4
+        }
+      },
+      "SG": {
+        "full": 268,
+        "picked": 10,
+        "quota": 10,
+        "proxyip": 100,
+        "sources": {
+          "cdngogo": 3,
+          "bigshark": 3,
+          "tiancheng2": 4
         }
       },
       "KR": {
-        "full": 703,
+        "full": 701,
         "picked": 10,
         "quota": 10,
-        "proxyip": 99,
+        "proxyip": 97,
         "sources": {
-          "cdngogo": 4,
+          "cdngogo": 3,
           "bigshark": 1,
-          "tiancheng2": 5
+          "tiancheng2": 6
         }
       },
       "TW": {
@@ -161,7 +161,7 @@
         "full": 1247,
         "picked": 10,
         "quota": 10,
-        "proxyip": 223,
+        "proxyip": 220,
         "sources": {
           "cdngogo": 1,
           "sanzang": 6,
@@ -169,27 +169,26 @@
         }
       },
       "US": {
-        "full": 1141,
+        "full": 1142,
         "picked": 10,
         "quota": 10,
-        "proxyip": 73,
+        "proxyip": 76,
         "sources": {
-          "bigshark": 3,
-          "tiancheng1": 7
+          "ipdb-bestcf": 10
         }
       },
       "NL": {
         "full": 1045,
         "picked": 10,
         "quota": 10,
-        "proxyip": 67,
+        "proxyip": 68,
         "sources": {
           "cdngogo": 1,
           "gslege": 9
         }
       },
       "CH": {
-        "full": 84,
+        "full": 86,
         "picked": 10,
         "quota": 10,
         "proxyip": 60,
@@ -209,7 +208,7 @@
         }
       },
       "FR": {
-        "full": 247,
+        "full": 248,
         "picked": 10,
         "quota": 10,
         "proxyip": 60,
@@ -237,7 +236,7 @@
         }
       },
       "PL": {
-        "full": 128,
+        "full": 129,
         "picked": 10,
         "quota": 10,
         "proxyip": 60,
@@ -246,7 +245,7 @@
         }
       },
       "SE": {
-        "full": 77,
+        "full": 79,
         "picked": 10,
         "quota": 10,
         "proxyip": 60,
@@ -280,14 +279,14 @@
     },
     "verify": {
       "tested": 380,
-      "passed": 350,
+      "passed": 356,
       "reasons": {
-        "loc-ok": 315,
+        "loc-ok": 311,
         "TimeoutError": 10,
         "status=200": 9,
-        "SSLCertVerificationError": 5,
-        "SSLError": 5,
-        "official": 35,
+        "SSLError": 2,
+        "SSLCertVerificationError": 2,
+        "official": 45,
         "SSLEOFError": 1
       }
     }
