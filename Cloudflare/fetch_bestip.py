@@ -324,11 +324,22 @@ def fetch_bestip(now):
             if add(groups, seen, cc, m.group(1), m.group(2), "countrymerge"):
                 added += 1; per[cc] += 1
         return {"added": added, "by_region": dict(per)}
+    def ipdb_bestcf():
+        # IPDB bestcf 优选官方 IP (无地区标记, 按官方段惯例计 US 入口备份;
+        # 去重走 add 的 seen, 验活只要求 trace 200)
+        added = 0
+        for line in get("https://ipdb.api.030101.xyz/?type=bestcf").splitlines():
+            m = re.match(r"(\d{1,3}(?:\.\d{1,3}){3})(?::(\d+))?(?:#([A-Z]{2}))?", line.strip())
+            if m and int(m.group(2) or 443) in CF_PORTS:
+                added += add(groups, seen, m.group(3) or "US", m.group(1),
+                             int(m.group(2) or 443), "ipdb-bestcf")
+        return {"added": added}
     run("cdngogo", cdngogo); run("bigshark", bigshark)
     run("tiancheng2", tiancheng); run("tiancheng1", tiancheng1)
     run("sanzang", sanzang); run("gslege", gslege)
     run("us_official", us_official); run("proxyip_pool", proxyip_pool)
     run("weduolijia", weduolijia); run("countrymerge", countrymerge)
+    run("ipdb_bestcf", ipdb_bestcf)
     # CM 底座补足
     text = get(CM_URL)
     cm = {cc: [] for cc in ACTIVE}; total = 0
