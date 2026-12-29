@@ -103,7 +103,8 @@ except Exception as e:
 # 5b) 优质补充源提升为基础源 (2026-12-29 按比例抽样复测, 每源10%上限200下限20:
 #     xgonce 98.5%(65/66)/bestcf域名 100%(20/20)/tg按国家 82.5%(94/114)/
 #     CM精选 97.1%(135/139) 保留基础; weduo精选 45%/wshdliu 45%/
-#     mingyu全量2.5%(3/119)/IPDB全量 4.2%/weduo全量 12% 留补充池; CFnew全量0/8573已移除;
+#     mingyu全量2.5%(3/119)/IPDB全量1.7%(12/723)/CFnew全量0/8573 已全移除(2026-12-29);
+#     weduo精选38.2%/weduo全量17.1% 入候选补充池;
 #     Xiaobei09 源已断移除)
 #     tg-proxy-fetcher 按国家 (上游已验活, 1131 条)
 try:
@@ -192,7 +193,7 @@ try:
             raw_candidates.setdefault((ip, int(port)), (cc, tier))
     # tier0 weduo精选(比例抽样45%) / tier1 wshdliu(45%)
     # tier3 OTC分类(68.4%, 与tg基础源同批数据重叠) / CFnew全量0/8573已移除(2026-12-29)
-    # tier4 mingyu bestproxy(全量3/119)+IPDB proxy全量(4.2%)
+    # mingyu/IPDB/CFnew 已全移除(2026-12-29 全量测通过率2.5%/1.7%/0%)
     # tier5 CM中转 (98.5%, 量大保持补充补缺口) / tier6 weduo全量(东亚+小池, 12%); 全部先去重再验活
     try:
         for line in get("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/raw.all").splitlines():
@@ -203,43 +204,12 @@ try:
         for line in get("https://raw.githubusercontent.com/wshdliu/cf-us-residential-edgetunnel/refs/heads/main/output/proxyip.txt").splitlines():
             if line.strip(): _cand(line.split(":")[0].strip(), 443, "US", 1)
     except Exception: pass
-    try:
-        for line in get("https://ipdb.api.030101.xyz/?type=bestproxy&country=true", 20, retries=1).splitlines():
-            m = re.match(r"((?:\d{1,3}\.){3}\d{1,3})(?::(\d+))?(?:#([A-Z]{2}))?", line.strip())
-            if m and m.group(3): _cand(m.group(1), int(m.group(2) or 443), m.group(3), 4)
-    except Exception: pass
     for fname in ("【ISP_运营商原生宽带】.json", "【BIZ_商业企业专线】.json", "【EDU_高校教育科研】.json"):
         try:
             url = "https://raw.githubusercontent.com/sinspired/tg-proxy-fetcher/main/data/proxyip/" + urllib.parse.quote(fname)
             for row in json.loads(get(url, 20, retries=1)):
                 _cand(row.get("ip", ""), row.get("port", 443), (row.get("country") or "").upper(), 3)
         except Exception: pass
-    # IPDB proxy 全量 (不带地区): 先与池内/种子/已有候选去重,
-    # 再用 ip-api batch 补归属, 只留补充地区, 验出口通过才入库
-    try:
-        known_ips = set(pool) | {ip for ip, _p in seed_candidates} | {ip for ip, _p in raw_candidates}
-        fresh = []
-        for line in get("https://ipdb.api.030101.xyz/?type=proxy&country=true", 20, retries=1).splitlines():
-            m = re.match(r"((?:\d{1,3}\.){3}\d{1,3})(?::(\d+))?(?:#([A-Z]{2}))?", line.strip())
-            if m and m.group(1) not in known_ips:
-                known_ips.add(m.group(1))
-                fresh.append((m.group(1), int(m.group(2) or 443), m.group(3) or ""))
-        need_cc = [ip for ip, _p, cc in fresh if not cc]
-        cc_map = {}
-        for i in range(0, len(need_cc), 100):
-            try:
-                req = urllib.request.Request(
-                    "http://ip-api.com/batch?fields=query,countryCode",
-                    data=json.dumps(need_cc[i:i+100]).encode(),
-                    headers={**UA, "Content-Type": "application/json"})
-                with urllib.request.urlopen(req, timeout=20) as r:
-                    for row in json.load(r):
-                        cc_map[row.get("query")] = row.get("countryCode") or ""
-            except Exception:
-                pass
-        for ip, port, cc in fresh:
-            _cand(ip, port, cc or cc_map.get(ip, ""), 4)
-    except Exception: pass
     for tier, (url, allowed) in ((5, ("https://zip.cm.edu.kg/all.txt", SUPPLEMENT)),
             (6, ("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/all.txt", EAST | SMALL))):
         try:
