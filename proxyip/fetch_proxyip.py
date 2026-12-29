@@ -100,10 +100,11 @@ try:
 except Exception as e:
     fail("bestcf_domains", e)
 
-# 5b) 优质补充源提升为基础源 (2026-12-29 抽样验活: 基础源 xgonce 95%/
-#     bestcf域名 92%/tg按国家 80% 保留; mingyu 2%/weduo精选 38%/
-#     wshdliu 45% 降回补充池逐个验活; Xiaobei09 源已断移除;
-#     CFnew/IPDB全量/weduo全量抽样接近 0%, 留补充池)
+# 5b) 优质补充源提升为基础源 (2026-12-29 按比例抽样复测, 每源10%上限200下限20:
+#     xgonce 98.5%(65/66)/bestcf域名 100%(20/20)/tg按国家 82.5%(94/114)/
+#     CM精选 97.1%(135/139) 保留基础; weduo精选 45%/wshdliu 45%/
+#     mingyu 0%(0/20)/CFnew 0%(0/200)/IPDB全量 4.2%/weduo全量 12% 留补充池;
+#     Xiaobei09 源已断移除)
 #     tg-proxy-fetcher 按国家 (上游已验活, 1131 条)
 try:
     items = []
@@ -122,7 +123,7 @@ try:
 except Exception as e:
     fail("tg_fetcher", e)
 
-# 5c) CM中转提升为基础源 (2026-12-29 抽样验活 100% 40/40; 量5230太大,
+# 5c) CM中转提升为基础源 (2026-12-29 按比例抽样全量 98.5% 197/200; 量5332太大,
 #     每地区上限100条入基础, 其余留补充tier5补缺口)
 try:
     import hashlib as _hl
@@ -189,10 +190,10 @@ try:
     def _cand(ip, port, cc, tier):
         if cc in SUPPLEMENT and valid_ip(ip):
             raw_candidates.setdefault((ip, int(port)), (cc, tier))
-    # tier0 weduo精选(38%降级) / tier1 wshdliu(45%降级)+mingyu bestproxy(2%降级)
-    # tier2 CFnew JP·HK·SG (抽样验活 0%)
-    # tier3 OTC分类(ISP/BIZ/EDU, 与tg基础源重叠, 上游暂无GOV文件) / tier4 IPDB proxy全量 (抽样 0%)
-    # tier5 CM中转 (抽样 100%, 量大保持补充补缺口) / tier6 weduo全量(东亚+小池, 抽样 2%); 全部先去重再验活
+    # tier0 weduo精选(比例抽样45%) / tier1 wshdliu(45%)
+    # tier2 CFnew JP·HK·SG (0/200) / tier3 OTC分类(68.4%, 与tg基础源同批数据重叠)
+    # tier4 mingyu bestproxy(0/20)+IPDB proxy全量(4.2%)
+    # tier5 CM中转 (98.5%, 量大保持补充补缺口) / tier6 weduo全量(东亚+小池, 12%); 全部先去重再验活
     try:
         for line in get("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/raw.all").splitlines():
             m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)#([A-Z]{2})\b", line.strip())
@@ -205,7 +206,7 @@ try:
     try:
         for line in get("https://ipdb.api.030101.xyz/?type=bestproxy&country=true", 20, retries=1).splitlines():
             m = re.match(r"((?:\d{1,3}\.){3}\d{1,3})(?::(\d+))?(?:#([A-Z]{2}))?", line.strip())
-            if m and m.group(3): _cand(m.group(1), int(m.group(2) or 443), m.group(3), 1)
+            if m and m.group(3): _cand(m.group(1), int(m.group(2) or 443), m.group(3), 4)
     except Exception: pass
     for cc in ("JP", "HK", "SG"):
         try:
