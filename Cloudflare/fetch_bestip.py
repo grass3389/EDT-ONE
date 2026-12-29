@@ -334,9 +334,9 @@ def fetch_bestip(now):
                 added += add(groups, seen, m.group(3) or "US", m.group(1),
                              int(m.group(2) or 443), "ipdb-bestcf")
         return {"added": added}
-    run("ipdb_bestcf", ipdb_bestcf)  # 优先占位, 后续源同IP去重
     run("cdngogo", cdngogo); run("bigshark", bigshark)
     run("tiancheng2", tiancheng); run("tiancheng1", tiancheng1)
+    run("ipdb_bestcf", ipdb_bestcf)  # 三藏前占位去重, 不抢亚洲源优先级
     run("sanzang", sanzang); run("gslege", gslege)
     run("us_official", us_official); run("proxyip_pool", proxyip_pool)
     run("weduolijia", weduolijia); run("countrymerge", countrymerge)
