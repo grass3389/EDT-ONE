@@ -1,9 +1,9 @@
 {
-  "time": "2026-12-29 23:04:43",
+  "time": "2026-12-30 05:37:40",
   "region": {
     "upstream_total": 5895,
-    "filtered": 8795,
-    "picked": 194,
+    "filtered": 8754,
+    "picked": 197,
     "filtered_below_min": {},
     "min_proxyip": 5,
     "quota_mode": "follow-exit-pool",
@@ -32,36 +32,36 @@
     ],
     "sources": {
       "cdngogo": {
-        "added": 0
+        "added": 24
       },
       "bigshark": {
-        "added": 23
+        "added": 24
       },
       "tiancheng2": {
-        "added": 39
+        "added": 33
       },
       "tiancheng1": {
         "added": 53
       },
       "sanzang": {
-        "added": 286
+        "added": 233
       },
       "gslege": {
-        "added": 73
+        "added": 72
       },
       "us_official": {
-        "added": 59
+        "added": 70
       },
       "proxyip_pool": {
-        "added": 2179
+        "added": 2155
       },
       "weduolijia": {
-        "added": 1238,
+        "added": 1240,
         "by_region": {
           "HK": 400,
           "KR": 400,
-          "MY": 47,
-          "TW": 391
+          "MY": 48,
+          "TW": 392
         }
       },
       "countrymerge": {
@@ -78,54 +78,58 @@
     },
     "by_region": {
       "JP": {
-        "full": 286,
+        "full": 282,
         "picked": 10,
         "quota": 10,
-        "proxyip": 135,
+        "proxyip": 134,
         "sources": {
-          "bigshark": 2,
-          "tiancheng2": 8
+          "cdngogo": 5,
+          "bigshark": 3,
+          "tiancheng2": 2
         }
       },
       "SG": {
-        "full": 249,
+        "full": 248,
         "picked": 10,
         "quota": 10,
-        "proxyip": 109,
+        "proxyip": 107,
         "sources": {
+          "cdngogo": 1,
           "bigshark": 3,
-          "tiancheng2": 7
+          "tiancheng2": 6
         }
       },
       "HK": {
-        "full": 910,
+        "full": 907,
         "picked": 10,
         "quota": 10,
         "proxyip": 100,
         "sources": {
-          "bigshark": 2,
-          "tiancheng2": 8
+          "cdngogo": 2,
+          "bigshark": 3,
+          "tiancheng2": 5
         }
       },
       "KR": {
-        "full": 701,
+        "full": 696,
         "picked": 10,
         "quota": 10,
         "proxyip": 93,
         "sources": {
+          "cdngogo": 6,
           "bigshark": 3,
-          "tiancheng2": 7
+          "tiancheng2": 1
         }
       },
       "TW": {
-        "full": 848,
+        "full": 846,
         "picked": 10,
         "quota": 10,
-        "proxyip": 71,
+        "proxyip": 70,
         "sources": {
-          "bigshark": 1,
-          "tiancheng2": 5,
-          "tiancheng1": 4
+          "bigshark": 3,
+          "tiancheng2": 2,
+          "tiancheng1": 5
         }
       },
       "IN": {
@@ -134,9 +138,10 @@
         "quota": 10,
         "proxyip": 38,
         "sources": {
-          "bigshark": 3,
+          "cdngogo": 4,
+          "bigshark": 2,
           "sanzang": 1,
-          "proxyip-pool": 6
+          "proxyip-pool": 3
         }
       },
       "MY": {
@@ -145,48 +150,50 @@
         "quota": 10,
         "proxyip": 8,
         "sources": {
-          "sanzang": 3,
-          "proxyip-pool": 6,
-          "weduolijia": 1
+          "proxyip-pool": 8,
+          "weduolijia": 2
         }
       },
       "US": {
-        "full": 1539,
+        "full": 1518,
         "picked": 10,
         "quota": 10,
-        "proxyip": 607,
+        "proxyip": 598,
         "sources": {
+          "cdngogo": 2,
           "bigshark": 3,
-          "tiancheng1": 7
+          "tiancheng1": 5
         }
       },
       "DE": {
         "full": 1253,
         "picked": 10,
         "quota": 10,
-        "proxyip": 307,
+        "proxyip": 304,
         "sources": {
+          "cdngogo": 2,
           "sanzang": 6,
-          "gslege": 4
+          "gslege": 2
         }
       },
       "NL": {
-        "full": 1049,
+        "full": 1050,
         "picked": 10,
         "quota": 10,
-        "proxyip": 166,
+        "proxyip": 164,
         "sources": {
-          "gslege": 10
+          "cdngogo": 1,
+          "sanzang": 1,
+          "gslege": 8
         }
       },
       "FI": {
-        "full": 633,
+        "full": 632,
         "picked": 10,
         "quota": 10,
-        "proxyip": 127,
+        "proxyip": 124,
         "sources": {
-          "sanzang": 1,
-          "proxyip-pool": 9
+          "proxyip-pool": 10
         }
       },
       "GB": {
@@ -199,10 +206,10 @@
         }
       },
       "FR": {
-        "full": 247,
+        "full": 246,
         "picked": 10,
         "quota": 10,
-        "proxyip": 106,
+        "proxyip": 104,
         "sources": {
           "proxyip-pool": 10
         }
@@ -211,7 +218,7 @@
         "full": 197,
         "picked": 10,
         "quota": 10,
-        "proxyip": 95,
+        "proxyip": 94,
         "sources": {
           "proxyip-pool": 10
         }
@@ -220,71 +227,73 @@
         "full": 131,
         "picked": 10,
         "quota": 10,
-        "proxyip": 88,
+        "proxyip": 89,
         "sources": {
-          "proxyip-pool": 10
+          "bigshark": 2,
+          "proxyip-pool": 8
         }
       },
       "SE": {
         "full": 78,
         "picked": 10,
         "quota": 10,
-        "proxyip": 68,
+        "proxyip": 67,
         "sources": {
-          "bigshark": 2,
-          "proxyip-pool": 8
+          "proxyip-pool": 10
         }
       },
       "CH": {
         "full": 84,
         "picked": 10,
         "quota": 10,
-        "proxyip": 66,
+        "proxyip": 65,
         "sources": {
-          "proxyip-pool": 10
+          "cdngogo": 1,
+          "proxyip-pool": 9
         }
       },
       "CA": {
-        "full": 71,
+        "full": 69,
         "picked": 10,
         "quota": 10,
         "proxyip": 57,
         "sources": {
           "bigshark": 2,
-          "screener": 8
+          "screener": 7,
+          "proxyip-pool": 1
         }
       },
       "RU": {
-        "full": 91,
+        "full": 89,
         "picked": 10,
         "quota": 10,
-        "proxyip": 38,
+        "proxyip": 37,
         "sources": {
-          "sanzang": 1,
-          "proxyip-pool": 9
+          "proxyip-pool": 10
         }
       },
       "BR": {
         "full": 7,
-        "picked": 4,
+        "picked": 7,
         "quota": 10,
         "proxyip": 6,
         "sources": {
-          "proxyip-pool": 4
+          "proxyip-pool": 6,
+          "cm": 1
         }
       }
     },
     "verify": {
       "tested": 387,
-      "passed": 349,
+      "passed": 364,
       "reasons": {
-        "loc-ok": 308,
-        "TimeoutError": 14,
-        "SSLError": 6,
-        "status=200": 13,
-        "SSLCertVerificationError": 2,
+        "loc-ok": 327,
+        "status=200": 6,
+        "TimeoutError": 6,
+        "SSLError": 3,
+        "SSLCertVerificationError": 5,
         "ConnectionRefusedError": 3,
-        "official": 41
+        "official": 37
       }
     }
   },
