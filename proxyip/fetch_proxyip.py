@@ -5,7 +5,7 @@
 统计: ~/workspace/proxyip-pool/last_run.json
 规则: 按IPv4去重, 先到先得地区(Xgonce优先); 总量<100或Xgonce失败时不覆盖旧文件。
 """
-import csv, io, json, os, re, sys, urllib.request, urllib.parse
+import csv, io, ipaddress, json, os, random, re, sys, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -13,7 +13,9 @@ from pathlib import Path
 UA = {"User-Agent": "Mozilla/5.0"}
 OUT = Path(os.environ.get("PROXYIP_OUT", "proxyip/proxyip.txt"))
 STATS = Path(os.environ.get("PROXYIP_STATS", "proxyip/last_run.json"))
-IPV4 = re.compile(r"^(?:\d{1,3}\.){3}\d{1,3}$")
+IPV4 = re.compile(r"^(?:\d{1,3}\.){3}\d{1,3}$", re.ASCII)
+CC_RE = re.compile(r"^[A-Z]{2}$", re.ASCII)
+MAX_RESPONSE = 32 * 1024 * 1024  # 第三方源响应大小上限, 防异常大响应撑爆内存
 
 def get(url, timeout=30, retries=3):
     import time
@@ -22,26 +24,64 @@ def get(url, timeout=30, retries=3):
         try:
             req = urllib.request.Request(url, headers=UA)
             with urllib.request.urlopen(req, timeout=timeout) as r:
-                return r.read().decode("utf-8-sig", "replace")
+                data = r.read(MAX_RESPONSE + 1)
+                if len(data) > MAX_RESPONSE:
+                    raise ValueError(f"response too large: {url}")
+                return data.decode("utf-8-sig", "replace")
         except Exception as e:
             last = e
-            time.sleep(3 * (attempt + 1))
+            if attempt < retries - 1:
+                time.sleep(3 * (attempt + 1) + random.uniform(0, 1))  # jitter 防重试同步撞车
     raise last
 
 def valid_ip(ip):
-    return bool(IPV4.match(ip or "")) and all(int(x) <= 255 for x in ip.split("."))
+    if not IPV4.match(ip or "") or not all(int(x) <= 255 for x in ip.split(".")):
+        return False
+    try:
+        return ipaddress.ip_address(ip).is_global  # 私网/保留/回环不入库
+    except ValueError:
+        return False
+
+def valid_port(port):
+    try:
+        return 1 <= int(port) <= 65535
+    except (TypeError, ValueError):
+        return False
+
+def atomic_write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
+
+def load_json_rows(path):
+    """逐行容错读 JSON 数组: 整体解析失败时逐个对象 salvage, 一行坏不清空整表。"""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    try:
+        rows = json.loads(text)
+        return rows if isinstance(rows, list) else []
+    except Exception:
+        rows = []
+        for m in re.finditer(r"\{[^{}]*\}", text):
+            try:
+                row = json.loads(m.group(0))
+                if isinstance(row, dict):
+                    rows.append(row)
+            except Exception:
+                continue
+        return rows
 
 
 NAMES = {"DE":"德国","US":"美国","NL":"荷兰","FI":"芬兰","PL":"波兰","GB":"英国","CH":"瑞士","FR":"法国","LV":"拉脱维亚","CA":"加拿大","JP":"日本","SG":"新加坡","SE":"瑞典","KR":"韩国","HK":"香港","RU":"俄罗斯","IN":"印度","BR":"巴西","TW":"台湾","MY":"马来西亚","AU":"澳大利亚","IT":"意大利","ES":"西班牙","PT":"葡萄牙","AT":"奥地利","CZ":"捷克","RO":"罗马尼亚"}
 def flag(cc):
-    return "".join(chr(0x1F1E6 + ord(c) - 65) for c in cc) if len(cc)==2 and cc.isalpha() else "🌐"
+    return "".join(chr(0x1F1E6 + ord(c) - 65) for c in cc) if CC_RE.match(cc or "") else "🌐"
 def write_readme(stats):
     lines = ["# ProxyIP", "", f"共 {stats['total']} 个 · 更新于 {stats['time']}", ""]
     for cc, n in stats["by_country"].items():
         lines.append(f"- {flag(cc)}{NAMES.get(cc, cc)} {n}")
     lines.append("")
     path = STATS.parent / "README.md"
-    path.write_text("\n".join(lines), encoding="utf-8")
+    atomic_write(path, "\n".join(lines))
 
 pool = {}          # ip -> country
 sources = {}       # name -> {fetched, added, error}
@@ -51,18 +91,26 @@ def add_source(name, items):
 
     未知地区 (空/UN/非两位字母) 一律过滤, 不入库, 避免订阅出现 UN 节点。
     """
-    added = filtered_unknown = 0
+    added = filtered_unknown = filtered_invalid = 0
     for item in items:
-        ip, cc = item[0], (item[1] or "").strip().upper()[:2]
-        port = int(item[2]) if len(item) > 2 else 443
-        if len(cc) != 2 or not cc.isalpha() or cc == "UN":
+        try:
+            ip, cc = item[0], (item[1] or "").strip().upper()[:2]
+            port = int(item[2]) if len(item) > 2 and str(item[2]).strip() else 443
+        except (TypeError, ValueError, IndexError):
+            filtered_invalid += 1  # 单行脏数据只丢该行, 不报废整源
+            continue
+        if not CC_RE.match(cc) or cc == "UN":
             filtered_unknown += 1
             continue
-        if valid_ip(ip) and ip not in pool:
+        if not valid_port(port) or not valid_ip(ip):
+            filtered_invalid += 1
+            continue
+        if ip not in pool:
             pool[ip] = (cc, port)
             added += 1
     sources[name] = {"fetched": len(items), "added": added,
-                     "filtered_unknown": filtered_unknown, "error": None}
+                     "filtered_unknown": filtered_unknown,
+                     "filtered_invalid": filtered_invalid, "error": None}
     return added
 
 def fail(name, e):
@@ -72,8 +120,9 @@ def fail(name, e):
 try:
     text = get("https://raw.githubusercontent.com/xgonce/Cloudflare_IP/refs/heads/main/result.csv")
     rows = list(csv.DictReader(io.StringIO(text)))
-    items = [(r.get("IP", "").strip(), (r.get("CF归属国") or "").strip(), int(r.get("端口") or 443)) for r in rows]
-    add_source("xgonce", items)
+    items = [(r.get("IP", "").strip(), (r.get("CF归属国") or "").strip(), (r.get("端口") or "443").strip()) for r in rows]
+    if add_source("xgonce", items) == 0:
+        raise RuntimeError("xgonce added 0 (header changed or empty?)")
 except Exception as e:
     fail("xgonce", e)
 
@@ -81,12 +130,12 @@ except Exception as e:
 try:
     html = get("https://bestcf.pages.dev/")
     m = re.search(r"proxyList=\[(.*?)\]", html, re.S)
-    domains = re.findall(r'label:"[^"]+",value:"([^"]+)"', m.group(1)) if m else []
+    domains = list(dict.fromkeys(re.findall(r'label:"[^"]+",value:"([^"]+)"', m.group(1))))[:200] if m else []  # 条数上限防源膨胀
     def check(domain):
         try:
             url = "https://api-proxyip-check.pages.dev/check?proxyip=" + urllib.parse.quote(domain)
             d = json.loads(get(url, 20))
-            for probe in ("ipv6", "ipv4"):
+            for probe in ("ipv4", "ipv6"):  # 与 verify() 探针顺序统一, 防归属抖动
                 exit_ = (d.get("probe_results", {}).get(probe) or {}).get("exit")
                 if exit_ and valid_ip(exit_.get("ip", "")):
                     return (exit_["ip"], exit_.get("country") or "")
@@ -114,7 +163,7 @@ try:
         try:
             url = "https://raw.githubusercontent.com/sinspired/tg-proxy-fetcher/main/data/proxyip/" + urllib.parse.quote(f"{cc}_{NAMES[cc]}.txt")
             for line in get(url, 15, retries=1).splitlines():
-                m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)", line.strip())
+                m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)", line.strip(), re.ASCII)
                 if m: items.append((m.group(1), cc, int(m.group(2))))
         except Exception:
             continue
@@ -130,7 +179,7 @@ try:
     import hashlib as _hl
     _by_cc = {}
     for line in get("https://zip.cm.edu.kg/all.txt").splitlines():
-        m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)#([A-Z]{2})\b", line.strip())
+        m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)#([A-Z]{2})\b", line.strip(), re.ASCII)
         if m: _by_cc.setdefault(m.group(3), []).append((m.group(1), m.group(3), int(m.group(2))))
     items = []
     for cc, lst in _by_cc.items():
@@ -179,17 +228,25 @@ _bj = datetime.now(timezone(timedelta(hours=8)))
 _mode = os.environ.get("PROXYIP_VERIFY_MODE", "auto").strip().lower()
 FULL_VERIFY = _mode != "light"  # auto/full 均为全量验活, 与三轮定时更新贴合; light 仅手动
 _pool_snapshot = dict(pool)
+_denylist_ips = set()  # 补充节异常回滚时仍剔除黑名单, 不复活已剔条目
 try:
     import hashlib
     seed_candidates = {}   # (ip, port) -> cc
+    seed_verified = {}     # (ip, port) -> 上次验活通过日期 (过期淘汰用)
     seed_path = Path(__file__).with_name("small_pool_seed.json")
     if seed_path.exists():
-        for row in json.loads(seed_path.read_text(encoding="utf-8")):
-            if row.get("cc") in SUPPLEMENT and valid_ip(row.get("ip", "")):
-                seed_candidates[(row["ip"], int(row.get("port", 443)))] = row["cc"]
+        for row in load_json_rows(seed_path):
+            try:
+                if row.get("cc") in SUPPLEMENT and valid_ip(row.get("ip", "")) and valid_port(row.get("port", 443)):
+                    key = (row["ip"], int(row.get("port", 443)))
+                    seed_candidates[key] = row["cc"]
+                    # 旧格式无 verified 字段: 以今天起算, 30 天后未复验自动淘汰
+                    seed_verified[key] = row.get("verified") or _bj.strftime("%Y-%m-%d")
+            except Exception:
+                continue  # 单行坏只丢该行
     raw_candidates = {}    # (ip, port) -> (cc, tier) 优先级见下, 全部验出口通过才入库
     def _cand(ip, port, cc, tier):
-        if cc in SUPPLEMENT and valid_ip(ip):
+        if cc in SUPPLEMENT and valid_ip(ip) and valid_port(port):
             raw_candidates.setdefault((ip, int(port)), (cc, tier))
     # tier0 weduo精选(比例抽样45%) / tier1 wshdliu(45%)
     # tier3 OTC分类(68.4%, 与tg基础源同批数据重叠) / CFnew全量0/8573已移除(2026-12-29)
@@ -197,12 +254,13 @@ try:
     # tier5 CM中转 (98.5%, 量大保持补充补缺口) / tier6 weduo全量(东亚+小池, 12%); 全部先去重再验活
     try:
         for line in get("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/raw.all").splitlines():
-            m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)#([A-Z]{2})\b", line.strip())
+            m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)#([A-Z]{2})\b", line.strip(), re.ASCII)
             if m: _cand(m.group(1), m.group(2), m.group(3), 0)
     except Exception: pass
     try:
         for line in get("https://raw.githubusercontent.com/wshdliu/cf-us-residential-edgetunnel/refs/heads/main/output/proxyip.txt").splitlines():
-            if line.strip(): _cand(line.split(":")[0].strip(), 443, "US", 1)
+            m = re.match(r"((?:\d{1,3}\.){3}\d{1,3})(?::(\d+))?", line.strip(), re.ASCII)
+            if m: _cand(m.group(1), m.group(2) or 443, "US", 1)
     except Exception: pass
     for fname in ("【ISP_运营商原生宽带】.json", "【BIZ_商业企业专线】.json", "【EDU_高校教育科研】.json"):
         try:
@@ -214,7 +272,7 @@ try:
             (6, ("https://raw.githubusercontent.com/weduolijia/-CF-IP/main/all.txt", EAST | SMALL))):
         try:
             for line in get(url).splitlines():
-                m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)#([A-Z]{2})\b", line.strip())
+                m = re.match(r"((?:\d{1,3}\.){3}\d{1,3}):(\d+)#([A-Z]{2})\b", line.strip(), re.ASCII)
                 if m and m.group(3) in allowed: _cand(m.group(1), m.group(2), m.group(3), tier)
         except Exception: pass
     if not raw_candidates and not seed_candidates:
@@ -244,28 +302,23 @@ try:
     # 失败黑名单: 全量档验出 TLS 错误/超时/无响应的条目 3 天内不回流
     FAILED_DAYS = 3
     failed_path = Path(__file__).with_name("failed.json")
-    denylist = {}          # (ip, port) -> (cc, date_str) 未过期
+    denylist = {}          # ip -> (cc, port, date_str) 未过期; 按 IP 封, 换端口/换标签不能绕过
     if failed_path.exists():
-        try:
-            for row in json.loads(failed_path.read_text(encoding="utf-8")):
-                try:
-                    age = (_bj.date() - datetime.strptime(row["date"], "%Y-%m-%d").date()).days
-                except Exception:
-                    continue
-                if age <= FAILED_DAYS and valid_ip(row.get("ip", "")):
-                    denylist[(row["ip"], int(row.get("port", 443)))] = (row.get("cc", ""), row["date"])
-        except Exception:
-            denylist = {}
+        for row in load_json_rows(failed_path):
+            try:
+                age = (_bj.date() - datetime.strptime(row["date"], "%Y-%m-%d").date()).days
+            except Exception:
+                continue
+            if age <= FAILED_DAYS and valid_ip(row.get("ip", "")) and valid_port(row.get("port", 443)):
+                denylist[row["ip"]] = (row.get("cc", ""), int(row.get("port", 443)), row["date"])
+    _denylist_ips.update(denylist)
     denylist_removed = 0
-    for ip, (cc, port) in list(pool.items()):
-        hit = denylist.get((ip, port))
-        if hit and hit[0] == cc:
+    for ip in list(pool):
+        if ip in denylist:
             del pool[ip]
             denylist_removed += 1
-    seed_candidates = {k: v for k, v in seed_candidates.items()
-                       if denylist.get(k, ("",))[0] != v}
-    raw_candidates = {k: v for k, v in raw_candidates.items()
-                      if denylist.get(k, ("",))[0] != v[0]}
+    seed_candidates = {k: v for k, v in seed_candidates.items() if k[0] not in denylist}
+    raw_candidates = {k: v for k, v in raw_candidates.items() if k[0] not in denylist}
 
     # TLS/连接自动剔除阈值 (检测接口探针口径, 相对值):
     # tls/http 缺失或超时、无响应、TLS 错误、状态非 200 即不通过;
@@ -274,49 +327,91 @@ try:
     TLS_MAX_MS = 2000
     HTTP_MAX_MS = 3000
     def verify(item):
+        """返回 (status, result): pass=通过 / fail=确定失败(进黑名单) /
+        skip=接口异常或字段缺失, 不判死不拉黑 (防接口降级批量误杀)。"""
         (ip, port), cc = item
         try:
             url = "https://api-proxyip-check.pages.dev/check?proxyip=" + urllib.parse.quote(f"{ip}:{port}")
             d = json.loads(get(url, 8, retries=1))
-            for probe in ("ipv4", "ipv6"):
-                probe_r = d.get("probe_results", {}).get(probe) or {}
-                exit_ = probe_r.get("exit")
-                if not exit_ or (exit_.get("country") or "").upper() != cc:
-                    continue
-                if probe_r.get("ok") is not True or probe_r.get("error"):
-                    continue
-                if probe_r.get("status_code") not in (None, 200):
-                    continue
-                connect_ms = probe_r.get("connect_ms")
-                tls_ms = probe_r.get("tls_ms")
-                http_ms = probe_r.get("http_ms")
-                if not isinstance(tls_ms, (int, float)) or tls_ms > TLS_MAX_MS:
-                    continue
-                if not isinstance(http_ms, (int, float)) or http_ms > HTTP_MAX_MS:
-                    continue
-                if isinstance(connect_ms, (int, float)) and connect_ms > CONNECT_MAX_MS:
-                    continue
-                return (ip, cc, port, tls_ms, http_ms)
         except Exception:
-            pass
-        return None
+            return ("skip", None)
+        probes = d.get("probe_results") if isinstance(d, dict) else None
+        if not isinstance(probes, dict) or not probes:
+            return ("skip", None)
+        saw_definitive = False
+        for probe in ("ipv4", "ipv6"):
+            probe_r = probes.get(probe) or {}
+            if not isinstance(probe_r, dict):
+                continue
+            exit_ = probe_r.get("exit")
+            if exit_ is not None and not isinstance(exit_, dict):
+                continue
+            if not exit_:
+                # 实测死节点口径: exit=null + ok=false + error 有值 -> 确定失败;
+                # exit 缺失但无 error/ok 不为 false 才疑似接口异常, 按跳过
+                if probe_r.get("ok") is False or probe_r.get("error"):
+                    saw_definitive = True
+                continue
+            if "country" not in exit_ or "ok" not in probe_r:
+                continue  # 字段缺失按跳过, 不判死
+            if (exit_.get("country") or "").upper() != cc:
+                saw_definitive = True
+                continue
+            if probe_r.get("ok") is not True or probe_r.get("error"):
+                saw_definitive = True
+                continue
+            if probe_r.get("status_code") not in (None, 200):
+                saw_definitive = True
+                continue
+            connect_ms = probe_r.get("connect_ms")
+            tls_ms = probe_r.get("tls_ms")
+            http_ms = probe_r.get("http_ms")
+            if not isinstance(tls_ms, (int, float)) or not isinstance(http_ms, (int, float)):
+                continue  # 计时字段缺失疑似接口降级, 跳过不判死
+            if tls_ms > TLS_MAX_MS or http_ms > HTTP_MAX_MS:
+                saw_definitive = True
+                continue
+            if isinstance(connect_ms, (int, float)) and connect_ms > CONNECT_MAX_MS:
+                saw_definitive = True
+                continue
+            return ("pass", (ip, cc, port, tls_ms, http_ms))
+        return ("fail", None) if saw_definitive else ("skip", None)
 
     checked_keys = set()   # 本轮实际验过的 (ip, port)
     verified_map = {}      # 本轮验过且通过的 (ip, port) -> cc
-    failed_map = {}        # 本轮验过且失败的 (ip, port) -> cc (进黑名单)
-    def verify_batch(items):
+    failed_map = {}        # 本轮验过且确定失败的 (ip, port) -> cc (进黑名单)
+    skipped_keys = set()   # 接口异常跳过的, 不进黑名单也不删种子
+    def verify_batch(items, guard=False):
+        """批级断路器: skip 比例 >20% (接口降级) 时本批失败不拉黑;
+        guard=True 的复验批直接抛错整节回滚, 防健康条目批量误杀。"""
         if not items:
             return []
         checked_keys.update(k for k, _cc in items)
         with ThreadPoolExecutor(24) as ex:
-            results = [r for r in ex.map(verify, items) if r]
-        passed = set()
-        for ip, cc, port, _tls, _http in results:
-            verified_map[(ip, port)] = cc
-            passed.add((ip, port))
-        for key, cc in items:
-            if key not in passed:
-                failed_map[key] = cc
+            outcomes = list(ex.map(verify, items))
+        results, batch_failed, batch_skipped = [], [], 0
+        for (key, cc), (status, result) in zip(items, outcomes):
+            if status == "pass":
+                verified_map[key] = cc
+                skipped_keys.discard(key)
+                results.append(result)
+            elif status == "fail":
+                skipped_keys.discard(key)
+                batch_failed.append((key, cc))
+            else:
+                batch_skipped += 1
+                skipped_keys.add(key)
+                checked_keys.discard(key)  # 没验成不算验过, 种子保留
+        if len(items) >= 20 and batch_skipped > len(items) * 0.2:
+            if guard:
+                raise RuntimeError(
+                    f"verify API degraded: skipped {batch_skipped}/{len(items)}")
+            # 非 guard 批: 失败可能混入接口故障, 本批不拉黑、不删种子
+            for key, _cc in batch_failed:
+                checked_keys.discard(key)
+            return results
+        for key, cc in batch_failed:
+            failed_map[key] = cc
         return results
 
     def sort_key(item):
@@ -335,13 +430,13 @@ try:
         for ip, (cc, port) in list(pool.items()):
             if cc in SMALL:
                 small_candidates.setdefault((ip, port), cc)
-        verified = verify_batch(list(small_candidates.items()))
+        verified = verify_batch(list(small_candidates.items()), guard=True)
         if small_candidates and len(verified) < len(small_candidates) * 0.5:
             raise RuntimeError(f"small-pool verify too few: {len(verified)}/{len(small_candidates)}")
         verified_ips = {r[0] for r in verified}
         removed = 0
         for ip, (cc, _port) in list(pool.items()):
-            if cc in SMALL and ip not in verified_ips:
+            if cc in SMALL and ip not in verified_ips and ip not in {k[0] for k in skipped_keys}:
                 del pool[ip]
                 removed += 1
         added = 0
@@ -376,13 +471,13 @@ try:
         for ip, (cc, port) in list(pool.items()):
             if cc in REVERIFY:
                 us_candidates.setdefault((ip, port), cc)
-        verified = verify_batch(list(us_candidates.items()))
+        verified = verify_batch(list(us_candidates.items()), guard=True)
         if us_candidates and len(verified) < len(us_candidates) * 0.5:
             raise RuntimeError(f"US verify too few: {len(verified)}/{len(us_candidates)}")
         verified_ips = {r[0] for r in verified}
         removed = 0
         for ip, (cc, _port) in list(pool.items()):
-            if cc in REVERIFY and ip not in verified_ips:
+            if cc in REVERIFY and ip not in verified_ips and ip not in {k[0] for k in skipped_keys}:
                 del pool[ip]
                 removed += 1
         added = 0
@@ -420,14 +515,14 @@ try:
     if FULL_VERIFY:
         rest = SUPPLEMENT - SMALL - REVERIFY
         rest_items = [((ip, port), cc) for ip, (cc, port) in pool.items() if cc in rest]
-        verified = verify_batch(rest_items)
+        verified = verify_batch(rest_items, guard=True)
         if rest_items and len(verified) < len(rest_items) * 0.5:
             raise RuntimeError(
                 f"all-region verify too few (API outage?): {len(verified)}/{len(rest_items)}")
         verified_ips = {r[0] for r in verified}
         removed_by_cc = {}
         for ip, (cc, _port) in list(pool.items()):
-            if cc in rest and ip not in verified_ips:
+            if cc in rest and ip not in verified_ips and ip not in {k[0] for k in skipped_keys}:
                 del pool[ip]
                 removed_by_cc[cc] = removed_by_cc.get(cc, 0) + 1
         detail["all_region_reverify"] = {
@@ -436,6 +531,28 @@ try:
         total_checked += len(rest_items)
         total_verified += len(verified)
         total_removed += sum(removed_by_cc.values())
+
+    # 6a4) 非 SUPPLEMENT 地区 (xgonce/bestcf 带入的 AU/IT 等) 全量档同样验活,
+    #      不再零验活直接入库; 失败剔除, 接口降级时 guard 回滚整节
+    if FULL_VERIFY:
+        other_items = [((ip, port), cc) for ip, (cc, port) in pool.items()
+                       if cc not in SUPPLEMENT]
+        if other_items:
+            verified = verify_batch(other_items, guard=True)
+            if len(verified) < len(other_items) * 0.5:
+                raise RuntimeError(
+                    f"non-supplement verify too few: {len(verified)}/{len(other_items)}")
+            verified_ips = {r[0] for r in verified}
+            removed = 0
+            for ip, (cc, _port) in list(pool.items()):
+                if cc not in SUPPLEMENT and ip not in verified_ips and ip not in {k[0] for k in skipped_keys}:
+                    del pool[ip]
+                    removed += 1
+            detail["non_supplement_reverify"] = {
+                "checked": len(other_items), "verified": len(verified), "removed": removed}
+            total_checked += len(other_items)
+            total_verified += len(verified)
+            total_removed += removed
 
     # 6b) 其余地区: 补到目标数 (东亚100/其余60)
     state = {}
@@ -477,10 +594,14 @@ try:
             if total_checked + sum(st["checked"] for st in state.values()) > 4000:
                 break  # 全量轮全局检测上限, 防候选爆炸
             _failed_before = dict(failed_map)
+            _checked_before = set(checked_keys)
             _results = verify_batch(batch)
-            if len(batch) >= 50 and not _results:
+            if not _results:
+                # 整批零通过 (含小批) 判定检测接口故障: 失败与已验标记一并回滚,
+                # 不误封黑名单、不误删种子
                 failed_map.clear(); failed_map.update(_failed_before)
-                break  # 整批零通过判定检测接口故障, 不误封黑名单
+                checked_keys.clear(); checked_keys.update(_checked_before)
+                break
             for ip, cc, port, tls_ms, http_ms in _results:
                 st = state[cc]
                 st["verified"] += 1
@@ -538,31 +659,46 @@ try:
 
     # 6c) 全量档回写种子: 验过失败的删除, 验过通过的收录, 没验到的保留
     seed_size = len(seed_candidates)
+    SEED_EXPIRE_DAYS = 30  # 种子 30 天未复验通过自动淘汰, 防只增不减
+    def _seed_rows(merged):
+        today = _bj.strftime("%Y-%m-%d")
+        rows = []
+        for (ip, port), cc in sorted(merged.items(), key=lambda kv: (kv[1], kv[0][0], kv[0][1])):
+            if cc not in SUPPLEMENT:
+                continue  # 非补充地区不进种子
+            verified_date = today if (ip, port) in verified_map else seed_verified.get((ip, port), today)
+            try:
+                age = (_bj.date() - datetime.strptime(verified_date, "%Y-%m-%d").date()).days
+            except Exception:
+                age = 0
+            if age > SEED_EXPIRE_DAYS:
+                continue
+            rows.append({"cc": cc, "ip": ip, "port": port, "verified": verified_date})
+        return rows
     if not FULL_VERIFY and verified_map:
         merged = {k: v for k, v in seed_candidates.items() if k not in failed_map}
         merged.update(verified_map)
-        rows = [{"cc": cc, "ip": ip, "port": port}
-                for (ip, port), cc in sorted(merged.items(), key=lambda kv: (kv[1], kv[0][0], kv[0][1]))]
-        seed_path.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        rows = _seed_rows(merged)
+        atomic_write(seed_path, json.dumps(rows, ensure_ascii=False, indent=1) + "\n")
         seed_size = len(rows)
     if FULL_VERIFY:
         new_seed = {k: v for k, v in seed_candidates.items()
                     if k not in checked_keys or k in verified_map}
         new_seed.update(verified_map)
-        rows = [{"cc": cc, "ip": ip, "port": port}
-                for (ip, port), cc in sorted(new_seed.items(), key=lambda kv: (kv[1], kv[0][0], kv[0][1]))]
-        seed_path.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        rows = _seed_rows(new_seed)
+        atomic_write(seed_path, json.dumps(rows, ensure_ascii=False, indent=1) + "\n")
         seed_size = len(rows)
 
     # 6d) 回写黑名单: 本轮失败收录, 本轮通过/已过期删除, 没验到的保留
     today = _bj.strftime("%Y-%m-%d")
-    new_denylist = {k: v for k, v in denylist.items() if k not in verified_map}
-    for key, cc in failed_map.items():
-        new_denylist[key] = (cc, today)
+    verified_ips = {ip for ip, _port in verified_map}
+    new_denylist = {ip: v for ip, v in denylist.items() if ip not in verified_ips}
+    for (ip, port), cc in failed_map.items():
+        new_denylist[ip] = (cc, port, today)
     rows = [{"cc": cc, "ip": ip, "port": port, "date": date}
-            for (ip, port), (cc, date) in sorted(new_denylist.items(),
-                                                 key=lambda kv: (kv[1][0], kv[0][0], kv[0][1]))]
-    failed_path.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            for ip, (cc, port, date) in sorted(new_denylist.items(),
+                                               key=lambda kv: (kv[1][0], kv[0], kv[1][1]))]
+    atomic_write(failed_path, json.dumps(rows, ensure_ascii=False, indent=1) + "\n")
 
     sources["supplement"] = {"fetched": total_checked, "added": total_added,
                              "verified": total_verified, "removed_stale": total_removed,
@@ -574,6 +710,9 @@ try:
     sources["small_pool"] = sources["supplement"]
 except Exception as e:
     pool.clear(); pool.update(_pool_snapshot)  # 补充节异常整节回滚, 不落半成品
+    for ip in list(pool):
+        if ip in _denylist_ips:
+            del pool[ip]  # 回滚不复活黑名单已剔条目
     fail("supplement", e)
     sources["small_pool"] = sources["supplement"]
 
@@ -594,9 +733,21 @@ for cc, _port in pool.values():
 stats = {"time": now, "total": len(pool), "by_country": dict(sorted(by_country.items(), key=lambda x: -x[1])),
          "filtered_below_min": filtered_below_min, "min_region": MIN_REGION,
          "sources": sources, "written": False}
-existing = len(OUT.read_text(encoding="utf-8").splitlines()) if OUT.exists() else 0
+existing_lines = OUT.read_text(encoding="utf-8", errors="replace").splitlines() if OUT.exists() else []
+existing = len(existing_lines)
 stats["existing"] = existing
-ok = sources.get("xgonce", {}).get("error") is None and len(pool) >= 100 and len(pool) >= existing * 0.8
+_prev_region = {}
+for _line in existing_lines:
+    if "|" in _line:
+        _cc = _line.split("|", 1)[0].strip().upper()
+        if _cc:
+            _prev_region[_cc] = _prev_region.get(_cc, 0) + 1
+# 单地区清零拦截: 上轮 >=20 的地区本轮跌破 MIN_REGION 判定异常, 不覆盖
+_wiped = {cc: n for cc, n in _prev_region.items()
+          if n >= 20 and by_country.get(cc, 0) < MIN_REGION}
+stats["wiped_regions"] = _wiped
+ok = (sources.get("xgonce", {}).get("error") is None and len(pool) >= 100
+      and len(pool) >= existing * 0.8 and not _wiped)
 if ok:
     lines = [f"{cc}|{ip}:{port}" for ip, (cc, port) in sorted(pool.items(), key=lambda x: (x[1][0], x[0]))]
     OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -608,6 +759,6 @@ if ok:
     stats["written"] = True
     write_readme(stats)
 STATS.parent.mkdir(parents=True, exist_ok=True)
-STATS.write_text(json.dumps(stats, ensure_ascii=False, indent=2), encoding="utf-8")
+atomic_write(STATS, json.dumps(stats, ensure_ascii=False, indent=2))
 print(json.dumps(stats, ensure_ascii=False))
 sys.exit(0 if ok else 1)

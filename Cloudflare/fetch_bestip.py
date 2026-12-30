@@ -31,7 +31,7 @@ BESTIP_VERIFY=0 可跳过验活 (仅手动调试); BESTIP_PER_REGION 可改每�
 输出格式 IP:port#国旗中文地区 CC, 兼容 EDT ADDAPI 自定义优选。
 保护: 单源失败跳过; CM 失败或总量异常保留旧 bestip 不覆盖。
 """
-import ipaddress, json, os, random, re, socket, ssl, sys, time, urllib.request
+import ipaddress, json, os, random, re, socket, ssl, sys, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from collections import Counter, OrderedDict
 from datetime import datetime, timezone, timedelta
@@ -67,19 +67,44 @@ SCREENER = "https://raw.githubusercontent.com/200111226011qw-debug/cf-ip-screene
 VPS789 = "https://bestcf.pages.dev/vps789/top20.txt"
 SANZANG = "https://raw.githubusercontent.com/sanzang-tango/best-cf-ip/main/best-cf-ipv4.txt"
 CF_PORTS = {443, 2053, 2083, 2087, 2096, 8443}
-LINE = re.compile(r"^(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})#?(.*)$")
+LINE = re.compile(r"^(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})#?(.*)$", re.ASCII)
+MAX_RESPONSE = 32 * 1024 * 1024
 CC_RE = re.compile(r"\b([A-Z]{2})\b")
 
 def flag(cc):
-    return "".join(chr(0x1F1E6 + ord(c) - 65) for c in cc) if len(cc) == 2 and cc.isalpha() else "🌐"
+    return "".join(chr(0x1F1E6 + ord(c) - 65) for c in cc) if re.fullmatch(r"[A-Z]{2}", cc or "", re.ASCII) else "🌐"
 
-def get(url, timeout=30):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read().decode("utf-8-sig", "replace")
+def get(url, timeout=30, retries=2):
+    last = None
+    for attempt in range(retries):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                data = r.read(MAX_RESPONSE + 1)
+                if len(data) > MAX_RESPONSE:
+                    raise ValueError(f"response too large: {url}")
+                return data.decode("utf-8-sig", "replace")
+        except Exception as e:
+            last = e
+            if attempt < retries - 1:
+                time.sleep(2 * (attempt + 1) + random.uniform(0, 1))
+    raise last
+
+def atomic_write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
 
 def valid(ip, port):
-    return all(int(x) <= 255 for x in ip.split(".")) and 1 <= int(port) <= 65535
+    try:
+        if not (1 <= int(port) <= 65535):
+            return False
+        addr = ipaddress.ip_address(ip)
+        # 私网/保留/回环/链路本地不验活不入库, 防源填内网地址让 runner 直连 (SSRF 面)
+        return addr.is_global
+    except (TypeError, ValueError):
+        return False
 
 def proxyip_counts():
     p = ROOT.parent / "proxyip" / "proxyip.txt"
@@ -117,19 +142,24 @@ CF_RANGES_FALLBACK = ["173.245.48.0/20","103.21.244.0/22","103.22.200.0/22",
     "188.114.96.0/20","197.234.240.0/22","198.41.128.0/17","162.158.0.0/15",
     "104.16.0.0/13","104.24.0.0/14","172.64.0.0/13","131.0.72.0/22"]
 _cf_nets = None
+_cf_nets_lock = threading.Lock()
 
 def cf_nets():
     global _cf_nets
-    if _cf_nets is None:
+    if _cf_nets is not None:
+        return _cf_nets
+    with _cf_nets_lock:  # 96 线程并发首查只抓一次 ips-v4
+        if _cf_nets is not None:
+            return _cf_nets
         lines = CF_RANGES_FALLBACK
         try:
-            fetched = [l.strip() for l in get("https://www.cloudflare.com/ips-v4", 15).splitlines() if "/" in l]
+            fetched = [l.strip() for l in get("https://www.cloudflare.com/ips-v4", 15, retries=1).splitlines() if "/" in l]
             if len(fetched) >= 10:
                 lines = fetched
         except Exception:
             pass
         _cf_nets = [ipaddress.ip_network(x) for x in lines]
-    return _cf_nets
+        return _cf_nets
 
 def is_official_cf(ip):
     try:
@@ -138,23 +168,40 @@ def is_official_cf(ip):
         return False
     return any(addr in net for net in cf_nets())
 
+class TraceError(Exception):
+    def __init__(self, stage, cause):
+        super().__init__(f"{stage}:{type(cause).__name__}")
+        self.stage = stage  # connect / tls / response
+
 def _trace_once(ip, port, host, timeout):
-    """直连 ip:port, TLS SNI=host, GET /cdn-cgi/trace。返回 (status, loc) 或抛异常。"""
+    """直连 ip:port, TLS SNI=host, GET /cdn-cgi/trace。返回 (status, loc);
+    失败抛 TraceError 带阶段, 响应阶段异常不等于节点死了。"""
     ctx = ssl.create_default_context()
-    with socket.create_connection((ip, port), timeout=timeout) as sock:
+    try:
+        sock = socket.create_connection((ip, port), timeout=timeout)
+    except Exception as e:
+        raise TraceError("connect", e)
+    with sock:
         sock.settimeout(timeout)
-        with ctx.wrap_socket(sock, server_hostname=host) as tls:
+        try:
+            tls = ctx.wrap_socket(sock, server_hostname=host)
+        except Exception as e:
+            raise TraceError("tls", e)
+        with tls:
             tls.settimeout(timeout)
-            tls.sendall(f"GET /cdn-cgi/trace HTTP/1.1\r\nHost: {host}\r\n"
-                        "User-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n".encode())
-            data = b""
-            while len(data) < 16384:
-                chunk = tls.recv(4096)
-                if not chunk:
-                    break
-                data += chunk
-                if b"\r\n\r\n" in data and b"loc=" in data:
-                    break
+            try:
+                tls.sendall(f"GET /cdn-cgi/trace HTTP/1.1\r\nHost: {host}\r\n"
+                            "User-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n".encode())
+                data = b""
+                while len(data) < 16384:
+                    chunk = tls.recv(4096)
+                    if not chunk:
+                        break
+                    data += chunk
+                    if b"\r\n\r\n" in data and b"loc=" in data:
+                        break
+            except Exception as e:
+                raise TraceError("response", e)
     text = data.decode("utf-8", "replace")
     m = re.match(r"HTTP/\S+ (\d+)", text)
     status = int(m.group(1)) if m else 0
@@ -170,12 +217,14 @@ def check_one(item):
     for host in TRACE_HOSTS:
         try:
             status, loc = _trace_once(ip, port, host, timeout=5)
-        except Exception as e:
-            last = type(e).__name__
-            break  # TCP/TLS 都不通, 换 SNI 无意义
+        except TraceError as e:
+            last = str(e)
+            if e.stage != "response":
+                break  # TCP/TLS 都不通, 换 SNI 无意义; 响应阶段异常换 SNI 再试
+            continue
         if status == 200 and (official or loc == cc):
             return item, True, "official" if official else "loc-ok", int((time.time()-t0)*1000)
-        last = f"status={status} loc={loc}"
+        last = f"http-{status}" if status != 200 else "loc-mismatch"  # 归一化分类, 防 reasons 键膨胀
         # TLS 通但 HTTP/loc 不对, 换一个 SNI 再试
     return item, False, last, int((time.time()-t0)*1000)
 
@@ -187,6 +236,7 @@ def verify_pick(merged_by_cc, quota_by_cc):
     tested = passed = 0
     reasons = Counter()
     max_test_per_region = 400
+    cf_nets()  # 主线程预热官方网段, 防 96 线程并发重复抓取
     with ThreadPoolExecutor(max_workers=96) as pool:
         while True:
             batch = []
@@ -199,14 +249,20 @@ def verify_pick(merged_by_cc, quota_by_cc):
                 batch += [(cc, ip, port, src) for ip, port, src in take]
             if not batch:
                 break
+            batch_passed = 0
             for item, ok, reason, _ms in pool.map(check_one, batch):
                 tested += 1
-                reasons[reason if ok else reason.split(" ")[0]] += 1
+                reasons[reason] += 1  # 分类完整落盘 (official/loc-ok/各失败阶段)
                 if ok:
                     passed += 1
+                    batch_passed += 1
                     cc = item[0]
                     if len(picked[cc]) < quota_by_cc[cc]:
                         picked[cc].append(item[1:])
+            if len(batch) >= 50 and batch_passed == 0:
+                # 单批全死只跳过该批继续顺位补; runner 出口真故障时
+                # 最终 picked<配额一半的 guard 会整轮拦截保留旧清单
+                reasons["zero-pass-batch"] += 1
     return picked, {"tested": tested, "passed": passed, "reasons": dict(reasons)}
 
 
@@ -329,15 +385,21 @@ def fetch_bestip(now):
     run("sanzang", sanzang); run("gslege", gslege)
     run("us_official", us_official); run("proxyip_pool", proxyip_pool)
     run("weduolijia", weduolijia); run("countrymerge", countrymerge)
-    # CM 底座补足
-    text = get(CM_URL)
+    # CM 底座补足 (单点容错: CM 挂不拖整轮, 其余源够数照常出池)
     cm = {cc: [] for cc in ACTIVE}; total = 0
+    try:
+        text = get(CM_URL)
+    except Exception as e:
+        text = ""
+        src_stats["cm"] = {"added": 0, "error": str(e)[:120]}
     for line in text.splitlines():
         m = LINE.match(line.strip())
         if not m: continue
         total += 1
         cc = parse_cc(m.group(3))
-        if cc in cm and valid(m.group(1), m.group(2)) and (m.group(1), int(m.group(2))) not in seen:
+        if (cc in cm and m.group(1) not in SENTINEL and valid(m.group(1), m.group(2))
+                and (m.group(1), int(m.group(2))) not in seen
+                and len(cm[cc]) < 2000):  # 收集上限防 bestip-all 无界膨胀
             cm[cc].append((m.group(1), int(m.group(2))))
     filtered = sum(len(v) for v in groups.values()) + sum(len(v) for v in cm.values())
     if filtered < 100:
@@ -348,8 +410,10 @@ def fetch_bestip(now):
     for cc in ACTIVE:
         cm_items = sorted(set(cm[cc]))
         rng.shuffle(cm_items)
+        cm_items = cm_items[:400]  # 每地区 cap, 随机轮换保留
         merged_by_cc[cc] = groups[cc] + [(ip, port, "cm") for ip, port in cm_items]
-    if os.environ.get("BESTIP_VERIFY", "1") == "0":
+    if os.environ.get("BESTIP_VERIFY", "1") == "0" and not os.environ.get("GITHUB_ACTIONS"):
+        # CI 里不许跳过验活 (fail-open 后门守卫), 仅本地手动调试可用
         picked_by_cc = {cc: merged_by_cc[cc][:ACTIVE[cc]] for cc in ACTIVE}
         verify_stats = {"skipped": True}
     else:
@@ -382,13 +446,21 @@ def fetch_bestip(now):
             "verify": verify_stats}
 
 def fetch_domains():
-    out = []
+    out, seen_domains = [], set()
     for line in get(VPS789).splitlines():
-        line = line.strip()
-        if not line or line.split(":")[0] in SENTINEL: continue
-        if re.match(r"^[\w.-]+:\d+#", line): out.append(line)
+        # remark 不透传上游原文 (防注入任意内容进订阅), 只取域名:端口重建
+        m = re.match(r"^([a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?(?:\.[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?)+):(\d{1,5})(?:#.*)?$",
+                     line.strip().lower(), re.ASCII)
+        if not m: continue
+        domain, port = m.group(1), int(m.group(2))
+        if domain in SENTINEL or domain in seen_domains or not (1 <= port <= 65535):
+            continue
+        seen_domains.add(domain)
+        out.append(f"{domain}:{port}#VPS789优选 | {domain}")
+        if len(out) >= 100:
+            break
     if len(out) < 5: raise RuntimeError(f"domains too few: {len(out)}")
-    (ROOT / "domains.txt").write_text("\n".join(out) + "\n", encoding="utf-8")
+    atomic_write(ROOT / "domains.txt", "\n".join(out) + "\n")
     return {"total": len(out)}
 
 def write_docs(now, region, domains):
@@ -402,7 +474,7 @@ def write_docs(now, region, domains):
         lines.append("")
     if domains:
         lines += [f"## 域名兜底 domains.txt（共 {domains['total']} 个）", ""]
-    (ROOT / "README.md").write_text("\n".join(lines), encoding="utf-8")
+    atomic_write(ROOT / "README.md", "\n".join(lines))
 
 def main():
     now = datetime.now(timezone(timedelta(hours=8)))
@@ -410,12 +482,15 @@ def main():
     for key, fn in (("region", lambda: fetch_bestip(now)), ("domains", fetch_domains)):
         try: result[key] = fn()
         except Exception as e: result["errors"][key] = str(e)[:200]
-    write_docs(now, result["region"], result["domains"])
-    (ROOT / "bestip_stats.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    if result["region"] is not None:
+        # 主产物 region 成功才覆盖统计/README (domains 单源失败只记录不阻断 region 提交);
+        # region 失败保留上次成功版统计, 且非零退出让 workflow 不 commit 残缺版
+        write_docs(now, result["region"], result["domains"])
+        atomic_write(ROOT / "bestip_stats.json", json.dumps(result, ensure_ascii=False, indent=2))
     print(json.dumps({k: result[k] for k in ("time","errors")}, ensure_ascii=False))
     if result["region"]: print("bestip picked", result["region"]["picked"], result["region"]["sources"])
     if result["domains"]: print("domains", result["domains"]["total"])
-    return 0
+    return 1 if result["region"] is None else 0
 
 if __name__ == "__main__":
     sys.exit(main())
