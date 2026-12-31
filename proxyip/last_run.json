@@ -1,24 +1,24 @@
 {
-  "time": "2026-12-31 14:36:14",
-  "total": 2307,
+  "time": "2026-12-31 22:45:18",
+  "total": 2276,
   "by_country": {
-    "US": 551,
-    "DE": 297,
-    "NL": 165,
-    "JP": 126,
-    "FI": 124,
+    "US": 547,
+    "DE": 279,
+    "NL": 161,
+    "JP": 125,
+    "FI": 123,
     "GB": 106,
-    "SG": 105,
-    "FR": 102,
+    "SG": 104,
     "HK": 100,
     "LV": 99,
+    "FR": 98,
     "PL": 94,
     "KR": 87,
     "TW": 70,
     "SE": 67,
-    "CA": 66,
+    "CA": 65,
     "CH": 63,
-    "IN": 35,
+    "IN": 38,
     "RU": 33,
     "MY": 9,
     "BR": 8
@@ -27,15 +27,15 @@
   "min_region": 5,
   "sources": {
     "xgonce": {
-      "fetched": 624,
-      "added": 567,
+      "fetched": 575,
+      "added": 520,
       "filtered_unknown": 0,
       "filtered_invalid": 0,
       "error": null
     },
     "bestcf_domains": {
-      "fetched": 63,
-      "added": 16,
+      "fetched": 59,
+      "added": 19,
       "filtered_unknown": 0,
       "filtered_invalid": 0,
       "error": null,
@@ -43,55 +43,58 @@
     },
     "tg_fetcher": {
       "fetched": 1150,
-      "added": 1041,
+      "added": 1046,
       "filtered_unknown": 0,
       "filtered_invalid": 0,
       "error": null
     },
     "cm_curated": {
       "fetched": 1416,
-      "added": 1147,
+      "added": 1156,
       "filtered_unknown": 0,
       "filtered_invalid": 0,
       "error": null
     },
     "supplement": {
-      "fetched": 2335,
-      "added": 87,
-      "verified": 2313,
-      "removed_stale": 9,
-      "denylist_removed": 542,
-      "denylist_size": 2787,
+      "fetched": 2324,
+      "added": 98,
+      "verified": 2288,
+      "removed_stale": 14,
+      "denylist_removed": 549,
+      "denylist_size": 2804,
       "verify_mode": "full",
       "trusted_seed_added": 0,
-      "seed_size": 2631,
+      "seed_size": 2625,
       "target": 60,
       "east_target": 100,
       "by_country": {
         "IN": {
           "checked": 39,
-          "verified": 36
+          "verified": 39
         },
         "MY": {
           "checked": 10,
           "verified": 10
         },
         "US_reverify": {
-          "checked": 565,
-          "verified": 560,
+          "checked": 563,
+          "verified": 555,
           "removed": 2,
-          "added": 19
+          "added": 23
         },
         "all_region_reverify": {
-          "checked": 1657,
-          "verified": 1645,
-          "removed": 7,
+          "checked": 1628,
+          "verified": 1605,
+          "removed": 12,
           "removed_by_cc": {
-            "CH": 2,
             "DE": 1,
-            "SE": 2,
-            "GB": 1,
-            "FR": 1
+            "SG": 1,
+            "RU": 1,
+            "HK": 3,
+            "NL": 1,
+            "FI": 2,
+            "FR": 2,
+            "CA": 1
           }
         },
         "BR": {
@@ -108,15 +111,15 @@
           "http_ms_median": null
         },
         "CA": {
-          "before": 66,
+          "before": 65,
           "target": 60,
           "need": 0,
-          "candidates": 0,
+          "candidates": 1,
           "checked": 0,
           "verified": 0,
           "added": 0,
           "trusted_seed": 0,
-          "after": 66,
+          "after": 65,
           "tls_ms_median": null,
           "http_ms_median": null
         },
@@ -124,7 +127,7 @@
           "before": 63,
           "target": 60,
           "need": 0,
-          "candidates": 2,
+          "candidates": 0,
           "checked": 0,
           "verified": 0,
           "added": 0,
@@ -134,41 +137,41 @@
           "http_ms_median": null
         },
         "DE": {
-          "before": 297,
+          "before": 279,
           "target": 60,
           "need": 0,
-          "candidates": 877,
+          "candidates": 895,
           "checked": 0,
           "verified": 0,
           "added": 0,
           "trusted_seed": 0,
-          "after": 297,
+          "after": 279,
           "tls_ms_median": null,
           "http_ms_median": null
         },
         "FI": {
-          "before": 124,
+          "before": 123,
           "target": 60,
           "need": 0,
-          "candidates": 462,
+          "candidates": 464,
           "checked": 0,
           "verified": 0,
           "added": 0,
           "trusted_seed": 0,
-          "after": 124,
+          "after": 123,
           "tls_ms_median": null,
           "http_ms_median": null
         },
         "FR": {
-          "before": 102,
+          "before": 98,
           "target": 60,
           "need": 0,
-          "candidates": 111,
+          "candidates": 114,
           "checked": 0,
           "verified": 0,
           "added": 0,
           "trusted_seed": 0,
-          "after": 102,
+          "after": 98,
           "tls_ms_median": null,
           "http_ms_median": null
         },
@@ -176,7 +179,7 @@
           "before": 106,
           "target": 60,
           "need": 0,
-          "candidates": 111,
+          "candidates": 110,
           "checked": 0,
           "verified": 0,
           "added": 0,
@@ -186,28 +189,28 @@
           "http_ms_median": null
         },
         "HK": {
-          "before": 100,
+          "before": 97,
           "target": 100,
-          "need": 0,
-          "candidates": 17,
-          "checked": 0,
-          "verified": 0,
-          "added": 0,
+          "need": 3,
+          "candidates": 20,
+          "checked": 20,
+          "verified": 16,
+          "added": 3,
           "trusted_seed": 0,
           "after": 100,
-          "tls_ms_median": null,
-          "http_ms_median": null
+          "tls_ms_median": 236,
+          "http_ms_median": 469
         },
         "JP": {
-          "before": 126,
+          "before": 125,
           "target": 100,
           "need": 0,
-          "candidates": 2282,
+          "candidates": 2283,
           "checked": 0,
           "verified": 0,
           "added": 0,
           "trusted_seed": 0,
-          "after": 126,
+          "after": 125,
           "tls_ms_median": null,
           "http_ms_median": null
         },
@@ -221,8 +224,8 @@
           "added": 30,
           "trusted_seed": 0,
           "after": 87,
-          "tls_ms_median": 186,
-          "http_ms_median": 394
+          "tls_ms_median": 193,
+          "http_ms_median": 417
         },
         "LV": {
           "before": 99,
@@ -238,15 +241,15 @@
           "http_ms_median": null
         },
         "NL": {
-          "before": 165,
+          "before": 161,
           "target": 60,
           "need": 0,
-          "candidates": 834,
+          "candidates": 838,
           "checked": 0,
           "verified": 0,
           "added": 0,
           "trusted_seed": 0,
-          "after": 165,
+          "after": 161,
           "tls_ms_median": null,
           "http_ms_median": null
         },
@@ -264,23 +267,23 @@
           "http_ms_median": null
         },
         "RU": {
-          "before": 33,
+          "before": 32,
           "target": 60,
-          "need": 27,
-          "candidates": 0,
-          "checked": 0,
-          "verified": 0,
-          "added": 0,
+          "need": 28,
+          "candidates": 1,
+          "checked": 1,
+          "verified": 1,
+          "added": 1,
           "trusted_seed": 0,
           "after": 33,
-          "tls_ms_median": null,
-          "http_ms_median": null
+          "tls_ms_median": 337,
+          "http_ms_median": 406
         },
         "SE": {
           "before": 67,
           "target": 60,
           "need": 0,
-          "candidates": 2,
+          "candidates": 0,
           "checked": 0,
           "verified": 0,
           "added": 0,
@@ -290,15 +293,15 @@
           "http_ms_median": null
         },
         "SG": {
-          "before": 105,
+          "before": 104,
           "target": 100,
           "need": 0,
-          "candidates": 1271,
+          "candidates": 1272,
           "checked": 0,
           "verified": 0,
           "added": 0,
           "trusted_seed": 0,
-          "after": 105,
+          "after": 104,
           "tls_ms_median": null,
           "http_ms_median": null
         },
@@ -306,25 +309,25 @@
           "before": 38,
           "target": 100,
           "need": 62,
-          "candidates": 33,
-          "checked": 33,
+          "candidates": 32,
+          "checked": 32,
           "verified": 32,
           "added": 32,
           "trusted_seed": 0,
           "after": 70,
-          "tls_ms_median": 168,
-          "http_ms_median": 376
+          "tls_ms_median": 202,
+          "http_ms_median": 449
         },
         "US": {
-          "before": 551,
+          "before": 547,
           "target": 60,
           "need": 0,
-          "candidates": 710,
+          "candidates": 712,
           "checked": 0,
           "verified": 0,
           "added": 0,
           "trusted_seed": 0,
-          "after": 551,
+          "after": 547,
           "tls_ms_median": null,
           "http_ms_median": null
         }
@@ -332,42 +335,45 @@
       "error": null
     },
     "small_pool": {
-      "fetched": 2335,
-      "added": 87,
-      "verified": 2313,
-      "removed_stale": 9,
-      "denylist_removed": 542,
-      "denylist_size": 2787,
+      "fetched": 2324,
+      "added": 98,
+      "verified": 2288,
+      "removed_stale": 14,
+      "denylist_removed": 549,
+      "denylist_size": 2804,
       "verify_mode": "full",
       "trusted_seed_added": 0,
-      "seed_size": 2631,
+      "seed_size": 2625,
       "target": 60,
       "east_target": 100,
       "by_country": {
         "IN": {
           "checked": 39,
-          "verified": 36
+          "verified": 39
         },
         "MY": {
           "checked": 10,
           "verified": 10
         },
         "US_reverify": {
-          "checked": 565,
-          "verified": 560,
+          "checked": 563,
+          "verified": 555,
           "removed": 2,
-          "added": 19
+          "added": 23
         },
         "all_region_reverify": {
-          "checked": 1657,
-          "verified": 1645,
-          "removed": 7,
+          "checked": 1628,
+          "verified": 1605,
+          "removed": 12,
           "removed_by_cc": {
-            "CH": 2,
             "DE": 1,
-            "SE": 2,
-            "GB": 1,
-            "FR": 1
+            "SG": 1,
+            "RU": 1,
+            "HK": 3,
+            "NL": 1,
+            "FI": 2,
+            "FR": 2,
+            "CA": 1
           }
         },
         "BR": {
@@ -384,15 +390,15 @@
           "http_ms_median": null
         },
         "CA": {
-          "before": 66,
+          "before": 65,
           "target": 60,
           "need": 0,
-          "candidates": 0,
+          "candidates": 1,
           "checked": 0,
           "verified": 0,
           "added": 0,
           "trusted_seed": 0,
-          "after": 66,
+          "after": 65,
           "tls_ms_median": null,
           "http_ms_median": null
         },
@@ -400,7 +406,7 @@
           "before": 63,
           "target": 60,
           "need": 0,
-          "candidates": 2,
+          "candidates": 0,
           "checked": 0,
           "verified": 0,
           "added": 0,
@@ -410,41 +416,41 @@
           "http_ms_median": null
         },
         "DE": {
-          "before": 297,
+          "before": 279,
           "target": 60,
           "need": 0,
-          "candidates": 877,
+          "candidates": 895,
           "checked": 0,
           "verified": 0,
           "added": 0,
           "trusted_seed": 0,
-          "after": 297,
+          "after": 279,
           "tls_ms_median": null,
           "http_ms_median": null
         },
         "FI": {
-          "before": 124,
+          "before": 123,
           "target": 60,
           "need": 0,
-          "candidates": 462,
+          "candidates": 464,
           "checked": 0,
           "verified": 0,
           "added": 0,
           "trusted_seed": 0,
-          "after": 124,
+          "after": 123,
           "tls_ms_median": null,
           "http_ms_median": null
         },
         "FR": {
-          "before": 102,
+          "before": 98,
           "target": 60,
           "need": 0,
-          "candidates": 111,
+          "candidates": 114,
           "checked": 0,
           "verified": 0,
           "added": 0,
           "trusted_seed": 0,
-          "after": 102,
+          "after": 98,
           "tls_ms_median": null,
           "http_ms_median": null
         },
@@ -452,7 +458,7 @@
           "before": 106,
           "target": 60,
           "need": 0,
-          "candidates": 111,
+          "candidates": 110,
           "checked": 0,
           "verified": 0,
           "added": 0,
@@ -462,28 +468,28 @@
           "http_ms_median": null
         },
         "HK": {
-          "before": 100,
+          "before": 97,
           "target": 100,
-          "need": 0,
-          "candidates": 17,
-          "checked": 0,
-          "verified": 0,
-          "added": 0,
+          "need": 3,
+          "candidates": 20,
+          "checked": 20,
+          "verified": 16,
+          "added": 3,
           "trusted_seed": 0,
           "after": 100,
-          "tls_ms_median": null,
-          "http_ms_median": null
+          "tls_ms_median": 236,
+          "http_ms_median": 469
         },
         "JP": {
-          "before": 126,
+          "before": 125,
           "target": 100,
           "need": 0,
-          "candidates": 2282,
+          "candidates": 2283,
           "checked": 0,
           "verified": 0,
           "added": 0,
           "trusted_seed": 0,
-          "after": 126,
+          "after": 125,
           "tls_ms_median": null,
           "http_ms_median": null
         },
@@ -497,8 +503,8 @@
           "added": 30,
           "trusted_seed": 0,
           "after": 87,
-          "tls_ms_median": 186,
-          "http_ms_median": 394
+          "tls_ms_median": 193,
+          "http_ms_median": 417
         },
         "LV": {
           "before": 99,
@@ -514,15 +520,15 @@
           "http_ms_median": null
         },
         "NL": {
-          "before": 165,
+          "before": 161,
           "target": 60,
           "need": 0,
-          "candidates": 834,
+          "candidates": 838,
           "checked": 0,
           "verified": 0,
           "added": 0,
           "trusted_seed": 0,
-          "after": 165,
+          "after": 161,
           "tls_ms_median": null,
           "http_ms_median": null
         },
@@ -540,23 +546,23 @@
           "http_ms_median": null
         },
         "RU": {
-          "before": 33,
+          "before": 32,
           "target": 60,
-          "need": 27,
-          "candidates": 0,
-          "checked": 0,
-          "verified": 0,
-          "added": 0,
+          "need": 28,
+          "candidates": 1,
+          "checked": 1,
+          "verified": 1,
+          "added": 1,
           "trusted_seed": 0,
           "after": 33,
-          "tls_ms_median": null,
-          "http_ms_median": null
+          "tls_ms_median": 337,
+          "http_ms_median": 406
         },
         "SE": {
           "before": 67,
           "target": 60,
           "need": 0,
-          "candidates": 2,
+          "candidates": 0,
           "checked": 0,
           "verified": 0,
           "added": 0,
@@ -566,15 +572,15 @@
           "http_ms_median": null
         },
         "SG": {
-          "before": 105,
+          "before": 104,
           "target": 100,
           "need": 0,
-          "candidates": 1271,
+          "candidates": 1272,
           "checked": 0,
           "verified": 0,
           "added": 0,
           "trusted_seed": 0,
-          "after": 105,
+          "after": 104,
           "tls_ms_median": null,
           "http_ms_median": null
         },
@@ -582,25 +588,25 @@
           "before": 38,
           "target": 100,
           "need": 62,
-          "candidates": 33,
-          "checked": 33,
+          "candidates": 32,
+          "checked": 32,
           "verified": 32,
           "added": 32,
           "trusted_seed": 0,
           "after": 70,
-          "tls_ms_median": 168,
-          "http_ms_median": 376
+          "tls_ms_median": 202,
+          "http_ms_median": 449
         },
         "US": {
-          "before": 551,
+          "before": 547,
           "target": 60,
           "need": 0,
-          "candidates": 710,
+          "candidates": 712,
           "checked": 0,
           "verified": 0,
           "added": 0,
           "trusted_seed": 0,
-          "after": 551,
+          "after": 547,
           "tls_ms_median": null,
           "http_ms_median": null
         }
@@ -609,6 +615,6 @@
     }
   },
   "written": true,
-  "existing": 2301,
+  "existing": 2307,
   "wiped_regions": {}
 }
