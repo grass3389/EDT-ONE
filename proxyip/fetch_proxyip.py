@@ -249,6 +249,8 @@ try:
         if cc in SUPPLEMENT and valid_ip(ip) and valid_port(port):
             raw_candidates.setdefault((ip, int(port)), (cc, tier))
     # tier0 weduo精选(比例抽样45%) / tier1 wshdliu(45%)
+    # tier2 FarelRA/proxyip-tracker Oracle网段扫描(2027-01-01全量验活84% 994/1180,
+    #     colo与出口国家对齐好; 只收未满100地区, 大池地区不占验活配额)
     # tier3 OTC分类(68.4%, 与tg基础源同批数据重叠) / CFnew全量0/8573已移除(2026-12-29)
     # mingyu/IPDB/CFnew 已全移除(2026-12-29 全量测通过率2.5%/1.7%/0%)
     # tier5 CM中转 (98.5%, 量大保持补充补缺口) / tier6 weduo全量(东亚+小池, 12%); 全部先去重再验活
@@ -261,6 +263,25 @@ try:
         for line in get("https://raw.githubusercontent.com/wshdliu/cf-us-residential-edgetunnel/refs/heads/main/output/proxyip.txt").splitlines():
             m = re.match(r"((?:\d{1,3}\.){3}\d{1,3})(?::(\d+))?", line.strip(), re.ASCII)
             if m: _cand(m.group(1), m.group(2) or 443, "US", 1)
+    except Exception: pass
+    try:
+        _colo_cc = {"YYZ": "CA", "YUL": "CA", "ZRH": "CH", "ARN": "SE",
+                    "GRU": "BR", "ICN": "KR", "NRT": "JP", "KIX": "JP",
+                    "SIN": "SG", "HKG": "HK", "KUL": "MY", "BOM": "IN", "FRA": "DE",
+                    "MUC": "DE", "AMS": "NL", "LHR": "GB", "CDG": "FR",
+                    "MRS": "FR", "LAX": "US", "SJC": "US", "IAD": "US",
+                    "ORD": "US", "EWR": "US", "MIA": "US"}
+        _pool_counts = {}
+        for _cc, _port in pool.values():
+            _pool_counts[_cc] = _pool_counts.get(_cc, 0) + 1
+        _farelra = get("https://raw.githubusercontent.com/FarelRA/proxyip-tracker/main/result/ips.csv")
+        for row in csv.DictReader(io.StringIO(_farelra)):
+            cc = _colo_cc.get((row.get("Colo") or "").strip().upper())
+            # 只收未满目标地区 (小池IN/MY不设上限); 已满地区候选不入队,
+            # 免大池(US/JP/SG等数百条)占验活配额。复验后跌破目标的地区
+            # 本轮由其余源补, 下轮自动纳入本源。
+            if cc and (cc in SMALL or _pool_counts.get(cc, 0) < TARGET):
+                _cand((row.get("IP") or "").strip(), 443, cc, 2)
     except Exception: pass
     for fname in ("【ISP_运营商原生宽带】.json", "【BIZ_商业企业专线】.json", "【EDU_高校教育科研】.json"):
         try:
