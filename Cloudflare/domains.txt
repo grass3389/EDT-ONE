@@ -1,6 +1,6 @@
 www.bis.gov:443#VPS789优选 | www.bis.gov
-cfsaas.080112.xyz:443#VPS789优选 | cfsaas.080112.xyz
 www.leics.police.uk:443#VPS789优选 | www.leics.police.uk
+cfsaas.080112.xyz:443#VPS789优选 | cfsaas.080112.xyz
 serviceshub.samsclub.com:443#VPS789优选 | serviceshub.samsclub.com
 coreweave.com:443#VPS789优选 | coreweave.com
 7.cf.3666888.xyz:443#VPS789优选 | 7.cf.3666888.xyz
@@ -17,4 +17,4 @@ da.mfa.gov.ua:443#VPS789优选 | da.mfa.gov.ua
 nexusmods.com:443#VPS789优选 | nexusmods.com
 dianomi.com:443#VPS789优选 | dianomi.com
 m.iyf.tv:443#VPS789优选 | m.iyf.tv
-youxuan.cf.3666888.xyz:443#VPS789优选 | youxuan.cf.3666888.xyz
+avido.cf.3666888.xyz:443#VPS789优选 | avido.cf.3666888.xyz
