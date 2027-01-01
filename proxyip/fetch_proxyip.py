@@ -204,24 +204,24 @@ except Exception as e:
 #    - 低于 5 个的地区直接过滤、不测 (如巴西 ProxyIP 只有 2 个):
 #      上轮清单与本轮基础源都 <5 的地区跳过补充验活, 落盘前再兜底
 #      剔除总数 <5 的地区; 基础源涨到 >=5 后自动恢复。
-#    - 东亚重点 HK/JP/KR/TW + 新加坡 SG: 每地区补到 100 个, 候选另加
-#      weduolijia APAC 全量 all.txt (只取这五地区 + 小池 IN/MY)。
-#    - 其余地区: 每地区补到 60 个为止 (已超的不加)。
+#    - 全部地区: 每地区补到 100 个为止 (已超的不加); 东亚重点
+#      HK/JP/KR/TW + 新加坡 SG 候选另加 weduolijia APAC 全量
+#      all.txt (只取这五地区 + 小池 IN/MY)。
 #    - 自动剔除 (全部已知地区): 全量档复验池内全部现有条目, 出口国家不对、
 #      TLS 错误/超时、无响应、HTTP 状态异常任一即剔除; 失败条目进
 #      failed.json 黑名单 (3 天), 轻量档来源池重新带入也会被剔除防回流,
 #      过期后全量档可复验恢复。未知地区 (UN/空) 全部来源均过滤, 不入库。
-#    检测接口用量约: 全量轮 ~2300 次 x 3 轮, 合计约 7000 次/天,
+#    检测接口用量约: 全量轮 ~2600 次 x 3 轮, 合计约 8000 次/天,
 #    远低于每日 10 万次上限。
 SMALL = {"IN", "MY"}
-REVERIFY = {"US"}  # US池失效条目多: 每轮只保留验活通过的(全量验现有+种子, 轻量只信种子), 再补到60
+REVERIFY = {"US"}  # US池失效条目多: 每轮只保留验活通过的(全量验现有+种子, 轻量只信种子), 再补到100
 EAST = {"HK", "JP", "KR", "TW", "SG"}
 SUPPLEMENT = {"DE", "US", "NL", "FI", "PL", "GB", "CH", "FR", "LV", "CA",
               "SE", "RU", "BR"} | EAST | SMALL
 MIN_REGION = 5  # 地区 ProxyIP 低于 5 个直接过滤, 不测、不入库
 filtered_below_min = {}  # cc -> 过滤时数量, 记入 stats
-TARGET = 60
-EAST_TARGET = 100
+TARGET = 100  # 全地区统一目标 (2027-01-01 由其余60上调)
+EAST_TARGET = 100  # 与 TARGET 一致; 保留分开便于日后东亚单独调整, stats 亦分开记录
 LIGHT_PER_REGION = 15
 LIGHT_TOTAL = 60
 _bj = datetime.now(timezone(timedelta(hours=8)))
@@ -554,7 +554,7 @@ try:
             total_verified += len(verified)
             total_removed += removed
 
-    # 6b) 其余地区: 补到目标数 (东亚100/其余60)
+    # 6b) 其余地区: 补到目标数 (全地区100)
     state = {}
     for cc in sorted(SUPPLEMENT - SMALL):
         before = sum(1 for c, _p in pool.values() if c == cc)
@@ -591,7 +591,7 @@ try:
                 st["checked"] += take
             if not batch:
                 break
-            if total_checked + sum(st["checked"] for st in state.values()) > 4000:
+            if total_checked + sum(st["checked"] for st in state.values()) > 6000:
                 break  # 全量轮全局检测上限, 防候选爆炸
             _failed_before = dict(failed_map)
             _checked_before = set(checked_keys)
