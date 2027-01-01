@@ -14,7 +14,7 @@ hfqek.cf.3666888.xyz:443#VPS789优选 | hfqek.cf.3666888.xyz
 ikankeji.com:443#VPS789优选 | ikankeji.com
 china-telecom.cname.cloudflare.468123.xyz:443#VPS789优选 | china-telecom.cname.cloudflare.468123.xyz
 cf.468123.xyz:443#VPS789优选 | cf.468123.xyz
-cdn.2x.nz:443#VPS789优选 | cdn.2x.nz
-prizepicks.com:443#VPS789优选 | prizepicks.com
 cf78z1.cf.090227.xyz:443#VPS789优选 | cf78z1.cf.090227.xyz
 cdns.doon.eu.org:443#VPS789优选 | cdns.doon.eu.org
+jobsdb.com:443#VPS789优选 | jobsdb.com
+cfvip.cf.3666888.xyz:443#VPS789优选 | cfvip.cf.3666888.xyz
