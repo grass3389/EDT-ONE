@@ -128,6 +128,7 @@ tier 编号沿用历史分层，缺号为已移除的源）：
 | — | 静态种子 `small_pool_seed.json` | 历史验活通过条目，优先复验/补位 |
 | 0 | weduolijia/-CF-IP `raw.all`（精选） | 全部补充地区 |
 | 1 | wshdliu/cf-us-residential-edgetunnel `proxyip.txt` | 仅美国 |
+| 2 | FarelRA/proxyip-tracker `result/ips.csv`（Oracle 网段扫描，colo 映射国家，全量验活通过率 84%） | 仅未满 100 的地区 |
 | 3 | tg-proxy-fetcher 分类 JSON（ISP/BIZ/EDU） | 全部补充地区 |
 | 5 | CM 中转库 `all.txt` 全量 | 全部补充地区 |
 | 6 | weduolijia/-CF-IP `all.txt` 全量 | 仅东亚 + 印度/马来西亚小池 |
