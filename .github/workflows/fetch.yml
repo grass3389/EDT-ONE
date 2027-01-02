@@ -32,8 +32,8 @@ jobs:
         env:
           PROXYIP_VERIFY_MODE: ${{ inputs.verify_mode || 'auto' }}
       # 纯净筛选在验活入全量池之后：输入就是刚更新的 proxyip.txt，不重复验活。
-      # 筛选接口挂了只保留旧 pure.txt（脚本内 <50 行 guard），不阻断全量池提交。
-      - run: python3 proxyip/filter_pure.py --no-verify
+      # 候选再经出口实测纯净分，90 以上才入池；实测接口全挂或结果 <50 行保留旧 pure.txt，不降级、不阻断全量池提交。
+      - run: python3 proxyip/filter_pure.py
         continue-on-error: true
       - run: |
           git config user.name "github-actions[bot]"
