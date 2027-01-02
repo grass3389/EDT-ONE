@@ -7,13 +7,16 @@
 3. ipquery 二次交叉，剔除 datacenter/vpn/tor/proxy 标记；
    ipquery 不可用时自动切候选备用接口 proxycheck.io（再不行切 ipapi.is），
    也可用 --backup 指定；备用接口 key 走环境变量，不进仓库；
-4. 连通验证：直连该 IP:port 请求 Cloudflare /cdn-cgi/trace，
-   出口 ip 与 ProxyIP 一致才算通（需直连环境，CI/VPS 可用；
-   本地走代理出站时请加 --no-verify）。
+4. 出口实测纯净分：直连该 IP:port 请求 my.ippure.com/v1/info
+   （Cloudflare 站点，经 ProxyIP 出口），返回 ip 与 ProxyIP 一致且
+   fraudScore<=10（纯净度=100-fraudScore>=90）才入池；低于 90、
+   查不到分、出口不一致一律剔除。需直连环境（CI/VPS 可用）；
+   本地走代理出站时请加 --no-verify（跳过实测，仅供测试）。
+   实测接口全挂（一个分都查不到）时保留旧 pure.txt，不降级。
 
-注意：这是双源标记+住宅运营商的纯净候选口径，估计纯净度 90 以上；
-ping0/Scamalytics 精确分未实测，不能当保证分。ProxyIP 只对
-Cloudflare 站点走该出口，非 CF 站仍走 CF IP。
+注意：纯净版不应用单地区少于 5 个剔除规则，地区只有 1 个
+90 分以上出口也保留。ProxyIP 只对 Cloudflare 站点走该出口，
+非 CF 站仍走 CF IP。
 
 用法：
   python3 proxyip/filter_pure.py                 # 全量，含连通验证
@@ -186,7 +189,7 @@ def trace_ok(entry, timeout=12):
     """直连 IP:port 请求 CF trace，出口 ip 一致才算通。返回耗时 ms 或 None。"""
     host = "www.cloudflare.com"
     cmd = [
-        "curl", "-sk", "--max-time", str(timeout),
+        "curl", "-sk", "--noproxy", "*", "--max-time", str(timeout),
         "--connect-to", f"{host}:443:{entry['ip']}:{entry['port']}",
         f"https://{host}/cdn-cgi/trace",
     ]
@@ -199,6 +202,39 @@ def trace_ok(entry, timeout=12):
     if m and m.group(1).strip() == entry["ip"]:
         return round((time.time() - start) * 1000)
     return None
+
+
+def purity_measured(entry, timeout=12):
+    """经 ProxyIP 出口查 ippure 纯净分。返回 (纯净度, 耗时ms) 或 None。
+
+    纯净度 = 100 - fraudScore；要求返回 ip 与候选一致、fraudScore
+    为 0-100 数值、isResidential 不为 False。查不到一律 None（剔除）。
+    """
+    host = "my.ippure.com"
+    cmd = [
+        "curl", "-sk", "--noproxy", "*", "--max-time", str(timeout),
+        "--connect-to", f"{host}:443:{entry['ip']}:{entry['port']}",
+        f"https://{host}/v1/info",
+    ]
+    start = time.time()
+    row = None
+    for attempt in range(2):  # one retry: transient interface jitter != impure
+        try:
+            text = subprocess.run(cmd, capture_output=True, text=True,
+                                  timeout=timeout + 5).stdout
+            row = json.loads(text)
+            break
+        except Exception:
+            if attempt == 0:
+                time.sleep(2)
+    if row is None:
+        return None
+    if row.get("ip") != entry["ip"] or row.get("isResidential") is False:
+        return None
+    score = row.get("fraudScore")
+    if not isinstance(score, (int, float)) or not 0 <= score <= 100:
+        return None
+    return 100 - score, round((time.time() - start) * 1000)
 
 
 def main():
@@ -239,11 +275,21 @@ def main():
           f"({dict(Counter(src for _, src in clean))})")
 
     if args.no_verify:
-        final = [{**e, "trace_ms": None} for e in stage3]
+        final = [{**e, "trace_ms": None, "purity": None} for e in stage3]
     else:
         with concurrent.futures.ThreadPoolExecutor(args.workers) as ex:
-            times = list(ex.map(trace_ok, stage3))
-        final = [{**e, "trace_ms": t} for e, t in zip(stage3, times) if t is not None]
+            measured = list(ex.map(purity_measured, stage3))
+        scored = [(e, m) for e, m in zip(stage3, measured) if m is not None]
+        print(f"purity measured: {len(scored)}/{len(stage3)} scored, "
+              f"{sum(1 for _, m in scored if m[0] >= 90)} at >=90")
+        # Interface outage: no score at all -> keep previous pure pool,
+        # never downgrade to the unmeasured candidate list.
+        outdir = Path(args.input).parent
+        if stage3 and not scored and (outdir / "pure.txt").exists():
+            print("guard: purity interface unreachable, keeping previous pure.txt")
+            return
+        final = [{**e, "purity": m[0], "trace_ms": m[1]}
+                 for e, m in scored if m[0] >= 90]
     print(f"final: {len(final)}")
 
     final.sort(key=lambda e: (e["cc"], e["trace_ms"] is None, e["trace_ms"] or 0))
@@ -266,10 +312,10 @@ def main():
     lines = [
         "# ProxyIP 纯净住宅筛选",
         "",
-        f"池子 {len(pool)} 个 -> 纯净候选 {len(final)} 个"
-        f"（{'未做' if args.no_verify else '含'} trace 连通验证）。"
-        "口径：ip-api 非机房/非代理 + 住宅运营商白名单 + ipquery/备用接口交叉，"
-        "估计纯净度 90 以上，精确分未实测，不能当保证分。",
+        f"池子 {len(pool)} 个 -> 纯净 {len(final)} 个"
+        f"（{'未做出口实测，仅测试' if args.no_verify else '含出口实测纯净分'}）。"
+        "口径：ip-api 非机房/非代理 + 住宅运营商白名单 + ipquery/备用接口交叉筛候选，"
+        "再经出口实测纯净度 90 以上才入池；单地区不设最低数量。",
         "",
         "地区分布：" + "、".join(f"{cc} {n}" for cc, n in counts.most_common()),
     ]
@@ -278,7 +324,9 @@ def main():
                   "| ProxyIP | 城市 | 运营商 | trace 耗时 |", "|---|---|---|---|"]
         for e in by_cc[cc]:
             ms = f"{e['trace_ms']}ms" if e["trace_ms"] is not None else "-"
-            lines.append(f"| {e['ip']}:{e['port']} | {e['city']} | {e['isp']} | {ms} |")
+            purity = e.get("purity")
+            lines.append(f"| {e['ip']}:{e['port']} | {e['city']} | {e['isp']} | "
+                         f"{purity if purity is not None else '-'} | {ms} |")
     (outdir / "pure.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("wrote pure.txt / pure.json / pure.md")
 
