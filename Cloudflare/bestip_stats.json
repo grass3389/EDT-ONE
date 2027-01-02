@@ -1,9 +1,9 @@
 {
-  "time": "2027-01-02 10:57:28",
+  "time": "2027-01-02 15:04:24",
   "region": {
-    "upstream_total": 6300,
-    "filtered": 9206,
-    "picked": 199,
+    "upstream_total": 6249,
+    "filtered": 9175,
+    "picked": 200,
     "filtered_below_min": {},
     "min_proxyip": 5,
     "quota_mode": "follow-exit-pool",
@@ -32,25 +32,25 @@
     ],
     "sources": {
       "cdngogo": {
-        "added": 6
+        "added": 7
       },
       "bigshark": {
-        "added": 21
+        "added": 22
       },
       "tiancheng2": {
-        "added": 36
+        "added": 37
       },
       "tiancheng1": {
-        "added": 51
+        "added": 46
       },
       "sanzang": {
-        "added": 276
+        "added": 279
       },
       "gslege": {
-        "added": 73
+        "added": 76
       },
       "us_official": {
-        "added": 66
+        "added": 64
       },
       "proxyip_pool": {
         "added": 2258
@@ -78,13 +78,14 @@
     },
     "by_region": {
       "JP": {
-        "full": 290,
+        "full": 291,
         "picked": 10,
         "quota": 10,
         "proxyip": 146,
         "sources": {
+          "cdngogo": 1,
           "bigshark": 3,
-          "tiancheng2": 7
+          "tiancheng2": 6
         }
       },
       "HK": {
@@ -93,14 +94,13 @@
         "quota": 10,
         "proxyip": 134,
         "sources": {
-          "cdngogo": 1,
           "bigshark": 3,
-          "tiancheng2": 5,
+          "tiancheng2": 6,
           "tiancheng1": 1
         }
       },
       "SG": {
-        "full": 319,
+        "full": 314,
         "picked": 10,
         "quota": 10,
         "proxyip": 107,
@@ -120,14 +120,14 @@
         }
       },
       "TW": {
-        "full": 862,
+        "full": 861,
         "picked": 10,
         "quota": 10,
         "proxyip": 94,
         "sources": {
           "bigshark": 1,
-          "tiancheng2": 4,
-          "tiancheng1": 5
+          "tiancheng2": 5,
+          "tiancheng1": 4
         }
       },
       "IN": {
@@ -152,14 +152,14 @@
         }
       },
       "US": {
-        "full": 1184,
+        "full": 1197,
         "picked": 10,
         "quota": 10,
         "proxyip": 618,
         "sources": {
-          "cdngogo": 5,
-          "bigshark": 1,
-          "tiancheng1": 4
+          "cdngogo": 6,
+          "bigshark": 2,
+          "tiancheng1": 2
         }
       },
       "DE": {
@@ -211,7 +211,7 @@
         }
       },
       "LV": {
-        "full": 195,
+        "full": 194,
         "picked": 10,
         "quota": 10,
         "proxyip": 100,
@@ -220,7 +220,7 @@
         }
       },
       "PL": {
-        "full": 141,
+        "full": 140,
         "picked": 10,
         "quota": 10,
         "proxyip": 100,
@@ -229,16 +229,17 @@
         }
       },
       "CA": {
-        "full": 110,
+        "full": 98,
         "picked": 10,
         "quota": 10,
         "proxyip": 86,
         "sources": {
-          "screener": 10
+          "screener": 5,
+          "proxyip-pool": 5
         }
       },
       "CH": {
-        "full": 97,
+        "full": 96,
         "picked": 10,
         "quota": 10,
         "proxyip": 76,
@@ -247,7 +248,7 @@
         }
       },
       "SE": {
-        "full": 87,
+        "full": 86,
         "picked": 10,
         "quota": 10,
         "proxyip": 74,
@@ -256,7 +257,7 @@
         }
       },
       "RU": {
-        "full": 85,
+        "full": 86,
         "picked": 10,
         "quota": 10,
         "proxyip": 36,
@@ -266,25 +267,26 @@
       },
       "BR": {
         "full": 13,
-        "picked": 9,
+        "picked": 10,
         "quota": 10,
         "proxyip": 12,
         "sources": {
-          "proxyip-pool": 9
+          "bigshark": 2,
+          "proxyip-pool": 8
         }
       }
     },
     "verify": {
       "tested": 393,
-      "passed": 348,
+      "passed": 364,
       "reasons": {
-        "loc-ok": 299,
-        "tls:TimeoutError": 2,
-        "loc-mismatch": 17,
-        "connect:TimeoutError": 19,
-        "tls:SSLError": 4,
-        "tls:SSLCertVerificationError": 2,
-        "official": 49,
+        "loc-ok": 326,
+        "connect:TimeoutError": 10,
+        "connect:ConnectionRefusedError": 1,
+        "tls:TimeoutError": 3,
+        "loc-mismatch": 11,
+        "tls:SSLError": 3,
+        "official": 38,
         "tls:SSLEOFError": 1
       }
     }
