@@ -7,19 +7,22 @@ Cloudflare 优选入口 IP + ProxyIP 出口池，GitHub Actions 定时抓取、�
 ## 目录
 
 - [`Cloudflare/`](Cloudflare/) — 优选入口：`bestip.txt` 地区优选、`bestip-all.txt` 全量候选、`domains.txt` 域名兜底、地区统计、生成脚本
-- [`proxyip/`](proxyip/) — ProxyIP 出口：`proxyip.txt` 清单、地区统计、抓取验证脚本、种子与失败黑名单
+- [`proxyip/`](proxyip/) — ProxyIP 出口：`proxyip.txt` 全量清单、`pure.txt` 纯净清单、地区统计、抓取验证与纯净筛选脚本、种子与失败黑名单
 - [`.github/workflows/`](.github/workflows/) — 两条流水线：`fetch.yml`（ProxyIP 出口）、`bestip.yml`（优选入口）
 
 ## 池文件与格式
 
-直接消费用下面两个文件的 raw 地址（本仓库公开，无需 token）：
+直接消费用下面三个文件的 raw 地址（本仓库公开，无需 token）：
 
-- ProxyIP 出口池：`https://raw.githubusercontent.com/grass3389/EDT-ONE/main/proxyip/proxyip.txt`
-- CF 优选入口池：`https://raw.githubusercontent.com/grass3389/EDT-ONE/main/Cloudflare/bestip.txt`
+- 全量 ProxyIP 出口池（订阅 `pool=full`）：`https://raw.githubusercontent.com/grass3389/EDT-ONE/main/proxyip/proxyip.txt`
+- 纯净 ProxyIP 出口池（订阅 `pool=pure`，纯净度 90 口径）：`https://raw.githubusercontent.com/grass3389/EDT-ONE/main/proxyip/pure.txt`
+- CF 优选入口池（两份订阅共用）：`https://raw.githubusercontent.com/grass3389/EDT-ONE/main/Cloudflare/bestip.txt`
 
 | 文件 | 格式（每行一条） | 说明 |
 | :--- | :--- | :--- |
-| `proxyip/proxyip.txt` | `地区代码\|IP:端口`，如 `JP\|203.0.113.10:443` | 出口池，按地区代码、IP 排序；地区代码为两位大写国家码，未知地区（UN/空）不入库 |
+| `proxyip/proxyip.txt` | `地区代码\|IP:端口`，如 `JP\|203.0.113.10:443` | 全量出口池，按地区代码、IP 排序；地区代码为两位大写国家码，未知地区（UN/空）不入库 |
+| `proxyip/pure.txt` | 同 `proxyip.txt` | 纯净出口池：全量池验活入池后筛出（非机房/非代理 + 住宅运营商白名单 + ipquery/备用接口交叉，估计纯净度 90 以上，精确分未实测）；地区较少，筛选失败或少于 50 行保留旧版 |
+| `proxyip/pure.json`、`proxyip/pure.md` | JSON / Markdown | 纯净筛选明细与按地区分组报告，脚本生成 |
 | `Cloudflare/bestip.txt` | `IP:端口#国旗中文地区 地区代码`，如 `203.0.113.10:443#🇯🇵日本 JP` | 入口优选，每地区 10 个（凑不满时少于 10），全部直连验活通过；兼容 EDT 自定义优选（ADD.txt）格式 |
 | `Cloudflare/bestip-all.txt` | 同 `bestip.txt` | 全量合并候选，**未经逐个验活**，只作候选库/排查用，不要直接当优选池消费 |
 | `Cloudflare/domains.txt` | `域名:端口#备注` | 域名兜底，IP 入口全挂时切换 |
@@ -55,7 +58,7 @@ Cloudflare 优选入口 IP + ProxyIP 出口池，GitHub Actions 定时抓取、�
   故优选池里会有非 443 条目；同地区内测速源排前面。
 - 域名兜底：域名写入 `domains.txt`，IP 入口全挂时切换。
 - 消费：EDT 后台自定义优选（ADD.txt）指向 `bestip.txt`，换清单只改一行；
-  edgetunnel custom 分支则用 `BESTIP_URL` 环境变量对接（见下）。
+  edgetunnel 则用 `BESTIP_URL` 环境变量对接（见下）。
 
 ### 2. ProxyIP 出口
 
@@ -69,6 +72,12 @@ Cloudflare 优选入口 IP + ProxyIP 出口池，GitHub Actions 定时抓取、�
   不设上限；低于 5 个的地区直接过滤不测；未知地区（UN/空）全部候选一律过滤，不入库。
 - 清单格式：`CC|IP:端口`，按地区/IP 排序；Worker 每小时拉取覆盖
   REGIONS 地区池，拉取失败或少于 50 行回退环境变量兜底。
+- 纯净筛选：验活入全量池之后，同一流水线再跑
+  `proxyip/filter_pure.py --no-verify`，输入就是刚更新的
+  `proxyip.txt`，不重复验活，产物 `pure.txt/pure.json/pure.md`
+  随全量池一起提交。筛选接口（ip-api + ipquery，备用
+  proxycheck.io / ipapi.is）失败只保留旧 `pure.txt`，
+  新结果少于 50 行不覆盖，不阻断全量池更新。
 
 ### 3. 自动剔除（TLS / 超时 / 无响应）
 
@@ -95,9 +104,12 @@ Cloudflare 优选入口 IP + ProxyIP 出口池，GitHub Actions 定时抓取、�
 
 ### 4. 消费与生效
 
-- EDT 改版 Worker 每小时拉 `proxyip/proxyip.txt` 覆盖地区池；
-  节点按 `per_exit=1&region=<地区>` 出单地区节点，出口在地区池内
-  每次连接随机轮换，地区对齐不变。
+- EDT 改版 Worker 每小时拉池覆盖地区池：`pool=full` 拉
+  `proxyip/proxyip.txt` 全量池，`pool=pure` 拉 `proxyip/pure.txt`
+  纯净池，同一 Worker 两份订阅、同一套参数
+  （`pool/region/count/mode=sticky|rotate`）与失活重试标记机制，
+  区别只在池子。入口优选池两份订阅共用，不随纯净池增减；
+  纯净池某地区出口全失效时，该地区节点从纯净订阅消失。
   改入口/出口配置后需更新订阅才生效。
 - 两条流水线共用 Actions concurrency 组串行，避免推送撞车；
   手动触发 ProxyIP 流水线可选验活档位 auto/full/light。

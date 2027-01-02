@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ProxyIP 纯净住宅筛选。
+"""ProxyIP 纯净住宅筛选（在上游拉取、验活入全量池 proxyip.txt 之后运行）。
 
 口径（2027-01-02 全量筛查 2514 -> 112 的复现）：
 1. ip-api 批量查标记，只留 hosting=false 且 proxy=false；
@@ -248,6 +248,12 @@ def main():
 
     final.sort(key=lambda e: (e["cc"], e["trace_ms"] is None, e["trace_ms"] or 0))
     outdir = Path(args.input).parent
+    # Guard: a screening-interface outage must not replace a good pure pool
+    # with a handful of rows (the Worker ignores pools under 50 lines).
+    # Keep the previous pure.txt/json/md untouched in that case.
+    if len(final) < 50 and (outdir / "pure.txt").exists():
+        print(f"guard: only {len(final)} pure candidates (<50), keeping previous pure.txt")
+        return
     (outdir / "pure.txt").write_text(
         "".join(f"{e['cc']}|{e['ip']}:{e['port']}\n" for e in final), encoding="utf-8")
     (outdir / "pure.json").write_text(

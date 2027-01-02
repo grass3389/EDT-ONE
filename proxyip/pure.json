@@ -1,0 +1,1685 @@
+[
+  {
+    "cc": "CA",
+    "ip": "174.4.69.68",
+    "port": 443,
+    "city": "Kelowna",
+    "isp": "Shaw Communications",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "CA",
+    "ip": "24.109.36.190",
+    "port": 8443,
+    "city": "New Westminster",
+    "isp": "Shaw Communications",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "CA",
+    "ip": "24.78.21.213",
+    "port": 443,
+    "city": "Winnipeg",
+    "isp": "Shaw Communications",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "CA",
+    "ip": "24.84.0.55",
+    "port": 443,
+    "city": "Burnaby",
+    "isp": "Shaw Communications",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "CA",
+    "ip": "75.159.228.9",
+    "port": 443,
+    "city": "Edmonton",
+    "isp": "TELUS Communications Inc.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "CA",
+    "ip": "99.229.67.145",
+    "port": 443,
+    "city": "Thornhill",
+    "isp": "Rogers Communications Canada Inc.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "CA",
+    "ip": "99.240.65.254",
+    "port": 443,
+    "city": "Toronto",
+    "isp": "Rogers Communications Canada Inc.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "DE",
+    "ip": "178.24.220.109",
+    "port": 443,
+    "city": "Hamburg",
+    "isp": "Vodafone Kabel Deutschland",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "DE",
+    "ip": "90.187.84.129",
+    "port": 443,
+    "city": "Frankfurt am Main",
+    "isp": "Vodafone Deutschland GmbH",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "FI",
+    "ip": "82.181.193.246",
+    "port": 443,
+    "city": "Espoo",
+    "isp": "DNA Oyj",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "FR",
+    "ip": "90.127.143.135",
+    "port": 443,
+    "city": "Paris",
+    "isp": "France Telecom Orange",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "GB",
+    "ip": "81.102.249.85",
+    "port": 8443,
+    "city": "Leeds",
+    "isp": "Virgin Media Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "GB",
+    "ip": "89.34.167.181",
+    "port": 443,
+    "city": "Clerkenwell",
+    "isp": "Hyperoptic Ltd",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "GB",
+    "ip": "90.255.235.254",
+    "port": 8443,
+    "city": "London",
+    "isp": "Vodafone Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "1.64.13.184",
+    "port": 443,
+    "city": "Discovery Park",
+    "isp": "PCCW IMS Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "1.65.249.249",
+    "port": 24926,
+    "city": "Central",
+    "isp": "PCCW IMS Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "103.190.233.20",
+    "port": 62222,
+    "city": "Sheung Shui",
+    "isp": "HGC Global Communications Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "103.190.233.34",
+    "port": 443,
+    "city": "Sheung Shui",
+    "isp": "HGC Global Communications Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "112.118.108.250",
+    "port": 443,
+    "city": "Sky Tower",
+    "isp": "Hong Kong Telecommunications (HKT) Limited Mass Internet",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "112.119.15.245",
+    "port": 20355,
+    "city": "Central",
+    "isp": "PCCW IMS Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "112.120.48.60",
+    "port": 443,
+    "city": "Central",
+    "isp": "Hong Kong Telecommunications (HKT) Limited Mass Internet",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "113.252.111.12",
+    "port": 16265,
+    "city": "Sham Shui Po",
+    "isp": "HGC Global Communications Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "113.254.28.142",
+    "port": 12140,
+    "city": "Tai Po",
+    "isp": "HGC Global Communications Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "116.48.104.112",
+    "port": 443,
+    "city": "Keng Hau",
+    "isp": "Hong Kong Telecommunications (HKT) Limited Mass Internet",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "116.49.119.162",
+    "port": 443,
+    "city": "Fanling",
+    "isp": "PCCW IMS Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "116.49.187.163",
+    "port": 2053,
+    "city": "Kwu Tung",
+    "isp": "Hong Kong Telecommunications (HKT) Limited Mass Internet",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "116.49.77.139",
+    "port": 35836,
+    "city": "Sau Mau Ping",
+    "isp": "Hong Kong Telecommunications (HKT) Limited Mass Internet",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "118.141.196.216",
+    "port": 443,
+    "city": "Chuk Yuen",
+    "isp": "HGC Global Communications Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "119.236.11.158",
+    "port": 24249,
+    "city": "Central",
+    "isp": "Hong Kong Telecommunications (HKT) Limited Mass Internet",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "119.236.162.164",
+    "port": 2083,
+    "city": "Lung Poon Court",
+    "isp": "Hong Kong Telecommunications (HKT) Limited Mass Internet",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "123.202.66.185",
+    "port": 28028,
+    "city": "Ho Man Tin",
+    "isp": "Hong Kong Broadband Network Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "124.244.32.202",
+    "port": 11608,
+    "city": "Tsuen Wan",
+    "isp": "Hong Kong Broadband Network Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "124.244.49.128",
+    "port": 35510,
+    "city": "North Point",
+    "isp": "Hong Kong Broadband Network Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "124.244.53.151",
+    "port": 8443,
+    "city": "North Point",
+    "isp": "Hong Kong Broadband Network Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "124.244.55.157",
+    "port": 443,
+    "city": "North Point",
+    "isp": "Hong Kong Broadband Network Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "155.137.142.85",
+    "port": 27017,
+    "city": "North Point",
+    "isp": "Hong Kong Broadband Network Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "202.61.84.20",
+    "port": 2053,
+    "city": "Wan Chai",
+    "isp": "Hong Kong Broadband Network Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "202.61.87.73",
+    "port": 443,
+    "city": "Wan Chai",
+    "isp": "Abcde Group Company Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "203.186.17.69",
+    "port": 34958,
+    "city": "Fo Tan",
+    "isp": "Hong Kong Broadband Network Ltd",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "203.198.8.117",
+    "port": 443,
+    "city": "Central",
+    "isp": "PCCW IMS Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "203.198.8.30",
+    "port": 443,
+    "city": "Central",
+    "isp": "PCCW IMS Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "209.9.200.125",
+    "port": 443,
+    "city": "Hong Kong",
+    "isp": "Netvigator",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "209.9.200.126",
+    "port": 443,
+    "city": "Hong Kong",
+    "isp": "Netvigator",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "209.9.200.210",
+    "port": 443,
+    "city": "Hong Kong",
+    "isp": "Netvigator",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "209.9.201.27",
+    "port": 443,
+    "city": "Hong Kong",
+    "isp": "Netvigator",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "218.102.181.251",
+    "port": 443,
+    "city": "Kwun Tong",
+    "isp": "PCCW IMS Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "218.190.13.241",
+    "port": 10005,
+    "city": "Tsing Yi",
+    "isp": "HGC Global Communications Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "218.250.107.51",
+    "port": 35113,
+    "city": "Whampoa Estate",
+    "isp": "Pccw IMS",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "218.250.239.222",
+    "port": 8443,
+    "city": "Heng Fa Chuen",
+    "isp": "Pccw IMS",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "218.250.98.253",
+    "port": 6702,
+    "city": "Fanling",
+    "isp": "Pccw IMS",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "219.76.13.164",
+    "port": 443,
+    "city": "Central",
+    "isp": "PCCW IMS Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "219.76.13.166",
+    "port": 443,
+    "city": "Central",
+    "isp": "PCCW IMS Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "219.76.13.167",
+    "port": 443,
+    "city": "Central",
+    "isp": "PCCW IMS Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "219.76.13.169",
+    "port": 443,
+    "city": "Central",
+    "isp": "PCCW IMS Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "219.76.13.170",
+    "port": 443,
+    "city": "Central",
+    "isp": "PCCW IMS Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "42.2.182.126",
+    "port": 4433,
+    "city": "Central",
+    "isp": "PCCW IMS Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "42.200.172.241",
+    "port": 443,
+    "city": "Central",
+    "isp": "PCCW IMSBiz",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "42.200.172.247",
+    "port": 443,
+    "city": "Central",
+    "isp": "PCCW IMSBiz",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "42.200.173.206",
+    "port": 443,
+    "city": "Central",
+    "isp": "PCCW IMSBiz",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "42.200.173.31",
+    "port": 443,
+    "city": "Central",
+    "isp": "PCCW IMSBiz",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "42.200.173.6",
+    "port": 443,
+    "city": "Central",
+    "isp": "PCCW IMSBiz",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "42.200.173.7",
+    "port": 8443,
+    "city": "Central",
+    "isp": "PCCW IMSBiz",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "42.200.173.8",
+    "port": 443,
+    "city": "Central",
+    "isp": "PCCW IMSBiz",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "42.200.230.12",
+    "port": 8443,
+    "city": "Tsuen Wan",
+    "isp": "PCCW IMSBiz",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "42.200.230.13",
+    "port": 443,
+    "city": "Tsuen Wan",
+    "isp": "PCCW IMSBiz",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "42.200.230.65",
+    "port": 443,
+    "city": "Tsuen Wan",
+    "isp": "PCCW IMSBiz",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "42.200.231.12",
+    "port": 443,
+    "city": "Central",
+    "isp": "PCCW IMSBiz",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "42.200.231.21",
+    "port": 443,
+    "city": "Central",
+    "isp": "PCCW IMSBiz",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "42.200.231.225",
+    "port": 8443,
+    "city": "Central",
+    "isp": "PCCW IMSBiz",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "42.98.191.57",
+    "port": 80,
+    "city": "Central",
+    "isp": "PCCW IMS Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "58.176.173.70",
+    "port": 27706,
+    "city": "Kwai Chung",
+    "isp": "Hong Kong Broadband Network Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "58.176.229.215",
+    "port": 5557,
+    "city": "Kwai Chung",
+    "isp": "Hong Kong Broadband Network Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "58.177.37.195",
+    "port": 10922,
+    "city": "Kwai Chung",
+    "isp": "Hong Kong Broadband Network Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "61.15.60.54",
+    "port": 443,
+    "city": "Tsuen Wan",
+    "isp": "Hong Kong Cable Television Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "HK",
+    "ip": "61.239.227.177",
+    "port": 14332,
+    "city": "Kwai Chung",
+    "isp": "Hong Kong Broadband Network Limited",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "JP",
+    "ip": "126.217.78.118",
+    "port": 443,
+    "city": "Minato",
+    "isp": "SoftBank Corp.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "JP",
+    "ip": "126.227.78.227",
+    "port": 443,
+    "city": "Minato",
+    "isp": "SoftBank Corp.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "JP",
+    "ip": "60.130.209.253",
+    "port": 443,
+    "city": "Minato-ku",
+    "isp": "SoftBank Corp.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "110.11.147.121",
+    "port": 34917,
+    "city": "Asan",
+    "isp": "SK Broadband Co Ltd",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "112.170.219.9",
+    "port": 10252,
+    "city": "Anyang-si",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "112.185.56.72",
+    "port": 12322,
+    "city": "Yeonje-gu",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "114.204.39.195",
+    "port": 443,
+    "city": "Seoul",
+    "isp": "SK Broadband Co Ltd",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "114.204.40.185",
+    "port": 443,
+    "city": "Seoul",
+    "isp": "SK Broadband Co Ltd",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "114.204.44.25",
+    "port": 443,
+    "city": "Seoul",
+    "isp": "SK Broadband Co Ltd",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "115.1.222.80",
+    "port": 443,
+    "city": "Goyang-si",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "116.121.76.107",
+    "port": 35930,
+    "city": "Yongin-si",
+    "isp": "SK Broadband Co Ltd",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "118.39.0.173",
+    "port": 443,
+    "city": "Changwon",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "119.205.105.13",
+    "port": 35144,
+    "city": "Chuncheon",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "119.206.189.76",
+    "port": 443,
+    "city": "Mokpo-si",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "121.128.161.235",
+    "port": 10002,
+    "city": "Seoul",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "121.166.130.112",
+    "port": 10747,
+    "city": "Seoul",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "121.175.13.244",
+    "port": 22374,
+    "city": "Gimhae",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "121.189.172.137",
+    "port": 12892,
+    "city": "Seongnam-si",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "123.111.169.70",
+    "port": 2083,
+    "city": "Seoul",
+    "isp": "SK Broadband Co Ltd",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "125.143.206.73",
+    "port": 8444,
+    "city": "Gyeongju",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "14.34.194.37",
+    "port": 10513,
+    "city": "Pyeongtaek-si",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "14.45.50.82",
+    "port": 18993,
+    "city": "Gimcheon",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "14.52.210.173",
+    "port": 12312,
+    "city": "Dongjak-gu",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "175.212.195.86",
+    "port": 37909,
+    "city": "Anyang-si",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "183.101.136.209",
+    "port": 443,
+    "city": "Geumcheon-gu",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "211.184.143.15",
+    "port": 11650,
+    "city": "Busan",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "211.227.185.189",
+    "port": 11242,
+    "city": "Naju",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "211.252.192.121",
+    "port": 25415,
+    "city": "Seongnam-si",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "211.35.160.145",
+    "port": 14663,
+    "city": "Chuncheon",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "218.150.201.150",
+    "port": 10891,
+    "city": "Sejong",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "218.155.18.245",
+    "port": 17677,
+    "city": "Seongnam-si",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "218.157.145.120",
+    "port": 10912,
+    "city": "Dalseo-gu",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "220.118.190.81",
+    "port": 25551,
+    "city": "Gangseo-gu",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "220.118.43.185",
+    "port": 23309,
+    "city": "Seocho-gu",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "220.119.123.134",
+    "port": 12628,
+    "city": "Nam-gu",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "220.81.223.190",
+    "port": 24991,
+    "city": "Cheonan",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "221.148.219.65",
+    "port": 443,
+    "city": "Gangnam-gu",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "221.148.219.73",
+    "port": 443,
+    "city": "Gangnam-gu",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "221.150.47.183",
+    "port": 10379,
+    "city": "Yeongdeungpo-gu",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "59.0.131.6",
+    "port": 34237,
+    "city": "Buk-gu",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "59.18.145.74",
+    "port": 10529,
+    "city": "Seongdong-gu",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "59.19.248.192",
+    "port": 16352,
+    "city": "Buk-gu",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "KR",
+    "ip": "61.85.1.77",
+    "port": 12150,
+    "city": "Jeju City",
+    "isp": "Korea Telecom",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "NL",
+    "ip": "81.206.228.118",
+    "port": 8443,
+    "city": "Amsterdam",
+    "isp": "KPN B.V",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "SE",
+    "ip": "155.4.244.232",
+    "port": 443,
+    "city": "Helsingborg",
+    "isp": "Bahnhof AB",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "SG",
+    "ip": "220.255.72.168",
+    "port": 3306,
+    "city": "Singapore",
+    "isp": "Singapore Telecommunications Ltd, Magix Services",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "1.165.68.168",
+    "port": 4443,
+    "city": "Taichung",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "1.173.189.225",
+    "port": 12508,
+    "city": "Kaohsiung",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "1.34.95.118",
+    "port": 88,
+    "city": "New Taipei City",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "111.243.104.78",
+    "port": 443,
+    "city": "Taipei",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "114.26.137.82",
+    "port": 11180,
+    "city": "Taichung",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "114.27.66.246",
+    "port": 10631,
+    "city": "Tainan",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "114.32.186.95",
+    "port": 443,
+    "city": "Zhongshan",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "114.32.9.68",
+    "port": 443,
+    "city": "Taipei",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "114.35.11.214",
+    "port": 4443,
+    "city": "Miaoli",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "114.43.151.138",
+    "port": 443,
+    "city": "Taipei",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "114.43.153.230",
+    "port": 8443,
+    "city": "Taipei",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "118.166.0.160",
+    "port": 443,
+    "city": "New Taipei City",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "118.166.223.118",
+    "port": 443,
+    "city": "Banqiao",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "118.166.29.33",
+    "port": 8443,
+    "city": "Taipei",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "118.166.4.43",
+    "port": 8443,
+    "city": "New Taipei City",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "118.166.42.3",
+    "port": 8443,
+    "city": "Taipei",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "118.166.6.249",
+    "port": 8443,
+    "city": "New Taipei City",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "118.167.8.4",
+    "port": 443,
+    "city": "Taipei",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "118.171.195.12",
+    "port": 12143,
+    "city": "Chiayi City",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "122.116.163.97",
+    "port": 443,
+    "city": "Taipei",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "125.227.162.252",
+    "port": 24159,
+    "city": "New Taipei City",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "125.229.205.26",
+    "port": 443,
+    "city": "Kaohsiung",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "203.69.224.108",
+    "port": 11555,
+    "city": "Kaohsiung",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "203.69.23.30",
+    "port": 443,
+    "city": "Taoyuan",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "211.75.198.218",
+    "port": 36606,
+    "city": "Taichung",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "220.135.112.76",
+    "port": 8443,
+    "city": "New Taipei City",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "36.227.223.219",
+    "port": 443,
+    "city": "Taipei",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "36.230.2.161",
+    "port": 443,
+    "city": "Taipei",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "36.230.49.94",
+    "port": 443,
+    "city": "Taipei",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "36.232.81.67",
+    "port": 2083,
+    "city": "Taichung",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "59.125.217.59",
+    "port": 12170,
+    "city": "Tainan",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "60.249.114.181",
+    "port": 16356,
+    "city": "Taichung",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "61.216.113.195",
+    "port": 38090,
+    "city": "Kaohsiung",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "61.216.113.196",
+    "port": 443,
+    "city": "Kaohsiung",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "61.222.202.153",
+    "port": 443,
+    "city": "Zhonghe District",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "61.224.110.36",
+    "port": 2087,
+    "city": "Yuanlin",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "61.224.82.30",
+    "port": 8443,
+    "city": "Changhua",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "61.224.90.1",
+    "port": 443,
+    "city": "Changhua",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "61.224.91.82",
+    "port": 443,
+    "city": "Changhua",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "TW",
+    "ip": "61.230.170.153",
+    "port": 39211,
+    "city": "Xizhi District",
+    "isp": "Chunghwa Telecom Co., Ltd.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "107.192.155.241",
+    "port": 443,
+    "city": "Frisco",
+    "isp": "AT&T Enterprises, LLC",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "108.226.69.58",
+    "port": 443,
+    "city": "Alpharetta",
+    "isp": "AT&T Enterprises, LLC",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "108.50.216.224",
+    "port": 443,
+    "city": "Union City",
+    "isp": "Verizon Communications",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "162.224.188.89",
+    "port": 443,
+    "city": "Sunnyvale",
+    "isp": "AT&T Enterprises, LLC",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "162.230.251.4",
+    "port": 443,
+    "city": "Southfield",
+    "isp": "AT&T Enterprises, LLC",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "162.83.155.58",
+    "port": 443,
+    "city": "Glen Cove",
+    "isp": "Verizon Business",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "173.75.218.66",
+    "port": 443,
+    "city": "Philadelphia",
+    "isp": "Verizon Business",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "174.108.80.25",
+    "port": 8443,
+    "city": "Matthews",
+    "isp": "Charter Communications",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "24.120.102.56",
+    "port": 443,
+    "city": "Las Vegas",
+    "isp": "Cox Communications Inc.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "24.63.24.17",
+    "port": 443,
+    "city": "Walpole",
+    "isp": "Comcast Cable Communications",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "67.200.126.204",
+    "port": 8443,
+    "city": "Los Angeles",
+    "isp": "Wave Broadband",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "67.200.126.215",
+    "port": 8443,
+    "city": "Los Angeles",
+    "isp": "Wave Broadband",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "68.132.226.14",
+    "port": 443,
+    "city": "New York",
+    "isp": "Verizon Communications",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "68.23.85.106",
+    "port": 8443,
+    "city": "Mableton",
+    "isp": "AT&T Enterprises, LLC",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "68.43.17.231",
+    "port": 8443,
+    "city": "Clarkston",
+    "isp": "Comcast Cable Communications, LLC",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "69.181.197.69",
+    "port": 443,
+    "city": "San Francisco",
+    "isp": "Comcast Cable Communications",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "70.187.212.88",
+    "port": 4444,
+    "city": "Rancho Santa Margarita",
+    "isp": "Cox Communications Inc.",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "70.229.10.106",
+    "port": 8443,
+    "city": "Slidell",
+    "isp": "AT&T Enterprises, LLC",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "70.249.178.241",
+    "port": 443,
+    "city": "Milwaukee",
+    "isp": "AT&T Enterprises, LLC",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "71.168.153.36",
+    "port": 443,
+    "city": "Trenton",
+    "isp": "Verizon Business",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "72.89.201.11",
+    "port": 30776,
+    "city": "New York",
+    "isp": "Verizon Communications",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "73.145.77.134",
+    "port": 8443,
+    "city": "Grand Rapids",
+    "isp": "Comcast Cable Communications",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "73.161.30.135",
+    "port": 2053,
+    "city": "Sterling Heights",
+    "isp": "Comcast Cable Communications",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "73.71.198.47",
+    "port": 443,
+    "city": "Antioch",
+    "isp": "Comcast Cable Communications",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "76.250.141.252",
+    "port": 443,
+    "city": "Cedarburg",
+    "isp": "AT&T Enterprises, LLC",
+    "cross": "ipquery",
+    "trace_ms": null
+  },
+  {
+    "cc": "US",
+    "ip": "99.63.206.163",
+    "port": 443,
+    "city": "Palatine",
+    "isp": "AT&T Enterprises, LLC",
+    "cross": "ipquery",
+    "trace_ms": null
+  }
+]
