@@ -5,6 +5,8 @@
 1. ip-api 批量查标记，只留 hosting=false 且 proxy=false；
 2. 运营商白名单（已知电信/宽带）且剔除转接/机房误分类；
 3. ipquery 二次交叉，剔除 datacenter/vpn/tor/proxy 标记；
+   ipquery 不可用时自动切候选备用接口 proxycheck.io（再不行切 ipapi.is），
+   也可用 --backup 指定；备用接口 key 走环境变量，不进仓库；
 4. 连通验证：直连该 IP:port 请求 Cloudflare /cdn-cgi/trace，
    出口 ip 与 ProxyIP 一致才算通（需直连环境，CI/VPS 可用；
    本地走代理出站时请加 --no-verify）。
@@ -17,6 +19,8 @@ Cloudflare 站点走该出口，非 CF 站仍走 CF IP。
   python3 proxyip/filter_pure.py                 # 全量，含连通验证
   python3 proxyip/filter_pure.py --no-verify     # 跳过连通验证
   python3 proxyip/filter_pure.py --limit 200     # 只筛前 200 个（测试）
+  PROXYCHECK_KEY=xxx python3 proxyip/filter_pure.py --backup proxycheck
+  IPAPI_IS_KEY=xxx python3 proxyip/filter_pure.py --backup ipapi
 
 输出（与输入同目录）：
   pure.txt   CC|IP:port，可直接作 ProxyIP 清单
@@ -26,6 +30,8 @@ Cloudflare 站点走该出口，非 CF 站仍走 CF IP。
 import argparse
 import concurrent.futures
 import json
+import os
+import urllib.parse
 import re
 import subprocess
 import sys
@@ -59,6 +65,10 @@ TRANSIT_BLACKLIST = [
 
 IP_API_BATCH = "http://ip-api.com/batch?fields=status,query,countryCode,city,isp,org,hosting,proxy,mobile"
 IPQUERY = "https://api.ipquery.io/{}"
+# 候选备用接口：ipquery 挂了/限流时顶上。key 可选（无 key 有免费额度），
+# 走环境变量 PROXYCHECK_KEY / IPAPI_IS_KEY，禁止把 key 写进仓库。
+PROXYCHECK = "https://proxycheck.io/v2/{}?vpn=1&asn=1&risk=1"
+IPAPI_IS = "https://api.ipapi.is/?q={}"
 
 
 def http_json(url, data=None, timeout=30):
@@ -108,11 +118,68 @@ def is_residential(isp, org):
 
 
 def ipquery_clean(ip):
+    """返回 True/False；接口不可用时返回 None，交给备用接口。"""
     try:
         risk = http_json(IPQUERY.format(ip), timeout=15).get("risk", {})
     except Exception:
-        return False
+        return None
     return not any(risk.get(k) for k in ("is_datacenter", "is_vpn", "is_tor", "is_proxy"))
+
+
+def proxycheck_clean(ip, score_max=10):
+    """备用1 proxycheck.io：risk<=score_max 且非 proxy/vpn/hosting。
+    无 key 100 次/天，注册免费 1000 次/天。不可用返回 None。"""
+    url = PROXYCHECK.format(ip)
+    key = os.environ.get("PROXYCHECK_KEY", "")
+    if key:
+        url += "&key=" + urllib.parse.quote(key)
+    try:
+        row = http_json(url, timeout=15).get(ip, {})
+    except Exception:
+        return None
+    if not row or row.get("proxy") == "yes" or row.get("type") != "Residential":
+        return False
+    try:
+        return int(row.get("risk", 100)) <= score_max
+    except (TypeError, ValueError):
+        return False
+
+
+def ipapi_is_clean(ip):
+    """备用2 ipapi.is：非 datacenter/vpn/proxy/tor/abuser。
+    无 key 30 次/天且标记不全，建议设 IPAPI_IS_KEY（免费 1000 次/天）。"""
+    url = IPAPI_IS.format(ip)
+    key = os.environ.get("IPAPI_IS_KEY", "")
+    if key:
+        url += "&key=" + urllib.parse.quote(key)
+    try:
+        row = http_json(url, timeout=15)
+    except Exception:
+        return None
+    return not any(row.get(k) for k in
+                   ("is_datacenter", "is_vpn", "is_proxy", "is_tor", "is_abuser"))
+
+
+BACKUPS = {"proxycheck": proxycheck_clean, "ipapi": ipapi_is_clean}
+
+
+def cross_clean(ip, backup="auto", score_max=10):
+    """主接口 ipquery；不可用（None）时按 backup 切候选备用接口。
+    backup=proxycheck/ipapi 时直接用该接口（跳过 ipquery）。
+    返回 (是否干净, 实际用的接口名)。"""
+    if backup in BACKUPS:
+        fn = BACKUPS[backup]
+        ok = fn(ip, score_max) if backup == "proxycheck" else fn(ip)
+        return bool(ok), backup
+    ok = ipquery_clean(ip)
+    if ok is not None:
+        return ok, "ipquery"
+    for name in ("proxycheck", "ipapi"):  # auto：依次顶上
+        fn = BACKUPS[name]
+        ok = fn(ip, score_max) if name == "proxycheck" else fn(ip)
+        if ok is not None:
+            return ok, name
+    return False, "none"
 
 
 def trace_ok(entry, timeout=12):
@@ -140,6 +207,11 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="只筛前 N 个（测试）")
     ap.add_argument("--no-verify", action="store_true", help="跳过 trace 连通验证")
     ap.add_argument("--workers", type=int, default=20)
+    ap.add_argument("--backup", choices=["auto", "proxycheck", "ipapi"], default="auto",
+                    help="候选备用交叉接口：auto=ipquery 不可用时切 proxycheck->ipapi；"
+                         "proxycheck/ipapi=直接用该接口")
+    ap.add_argument("--score-max", type=int, default=10,
+                    help="proxycheck risk 上限，10≈纯净度90+，20≈80+")
     args = ap.parse_args()
 
     pool = parse_pool(args.input)
@@ -160,9 +232,11 @@ def main():
     print(f"residential ISP whitelist: {len(stage2)}")
 
     with concurrent.futures.ThreadPoolExecutor(args.workers) as ex:
-        clean = list(ex.map(lambda e: ipquery_clean(e["ip"]), stage2))
-    stage3 = [e for e, ok in zip(stage2, clean) if ok]
-    print(f"ipquery non-datacenter/vpn/tor/proxy: {len(stage3)}")
+        clean = list(ex.map(
+            lambda e: cross_clean(e["ip"], args.backup, args.score_max), stage2))
+    stage3 = [{**e, "cross": src} for e, (ok, src) in zip(stage2, clean) if ok]
+    print(f"cross-check clean: {len(stage3)} "
+          f"({dict(Counter(src for _, src in clean))})")
 
     if args.no_verify:
         final = [{**e, "trace_ms": None} for e in stage3]
@@ -188,7 +262,7 @@ def main():
         "",
         f"池子 {len(pool)} 个 -> 纯净候选 {len(final)} 个"
         f"（{'未做' if args.no_verify else '含'} trace 连通验证）。"
-        "口径：ip-api 非机房/非代理 + 住宅运营商白名单 + ipquery 交叉，"
+        "口径：ip-api 非机房/非代理 + 住宅运营商白名单 + ipquery/备用接口交叉，"
         "估计纯净度 90 以上，精确分未实测，不能当保证分。",
         "",
         "地区分布：" + "、".join(f"{cc} {n}" for cc, n in counts.most_common()),
