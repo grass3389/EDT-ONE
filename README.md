@@ -21,7 +21,7 @@ Cloudflare 优选入口 IP + ProxyIP 出口池，GitHub Actions 定时抓取、�
 | 文件 | 格式（每行一条） | 说明 |
 | :--- | :--- | :--- |
 | `proxyip/proxyip.txt` | `地区代码\|IP:端口`，如 `JP\|203.0.113.10:443` | 全量出口池，按地区代码、IP 排序；地区代码为两位大写国家码，未知地区（UN/空）不入库 |
-| `proxyip/pure.txt` | 同 `proxyip.txt` | 纯净出口池：全量池验活入池后筛出（非机房/非代理 + 住宅运营商白名单 + ipquery/备用接口交叉，估计纯净度 90 以上，精确分未实测）；地区较少，筛选失败或少于 50 行保留旧版 |
+| `proxyip/pure.txt` | 同 `proxyip.txt` | 纯净出口池：全量池验活入池后筛候选（非机房/非代理 + 住宅运营商白名单 + ipquery/备用接口交叉），再经出口实测纯净度 90 以上才入池，低于 90 或查不到分剔除；单地区不设最低数量，1 个出口也保留；实测接口全挂或结果少于 50 行保留旧版不降级 |
 | `proxyip/pure.json`、`proxyip/pure.md` | JSON / Markdown | 纯净筛选明细与按地区分组报告，脚本生成 |
 | `Cloudflare/bestip.txt` | `IP:端口#国旗中文地区 地区代码`，如 `203.0.113.10:443#🇯🇵日本 JP` | 入口优选，每地区 10 个（凑不满时少于 10），全部直连验活通过；兼容 EDT 自定义优选（ADD.txt）格式 |
 | `Cloudflare/bestip-all.txt` | 同 `bestip.txt` | 全量合并候选，**未经逐个验活**，只作候选库/排查用，不要直接当优选池消费 |
@@ -73,11 +73,12 @@ Cloudflare 优选入口 IP + ProxyIP 出口池，GitHub Actions 定时抓取、�
 - 清单格式：`CC|IP:端口`，按地区/IP 排序；Worker 每小时拉取覆盖
   REGIONS 地区池，拉取失败或少于 50 行回退环境变量兜底。
 - 纯净筛选：验活入全量池之后，同一流水线再跑
-  `proxyip/filter_pure.py --no-verify`，输入就是刚更新的
-  `proxyip.txt`，不重复验活，产物 `pure.txt/pure.json/pure.md`
-  随全量池一起提交。筛选接口（ip-api + ipquery，备用
-  proxycheck.io / ipapi.is）失败只保留旧 `pure.txt`，
-  新结果少于 50 行不覆盖，不阻断全量池更新。
+  `proxyip/filter_pure.py`，输入就是刚更新的 `proxyip.txt`。
+  候选先经 ip-api + ipquery（备用 proxycheck.io / ipapi.is）交叉，
+  再逐个经出口实测纯净分，90 以上才入 `pure.txt`，低于 90 或
+  查不到分剔除；纯净版不应用单地区少于 5 个剔除规则。
+  实测接口全挂或新结果少于 50 行保留旧 `pure.txt` 不降级，
+  不阻断全量池更新。产物 `pure.txt/pure.json/pure.md` 随全量池一起提交。
 
 ### 3. 自动剔除（TLS / 超时 / 无响应）
 
