@@ -259,14 +259,15 @@ BESTIP_VERIFY=0 python3 Cloudflare/fetch_bestip.py
    （顺序与定时一致，入口跟随出口地区），确认 fork 里池文件已更新、
    统计 JSON 时间为本轮，再把消费端地址切到 fork。
 
-## 与 edgetunnel custom 对接
+## 与 edgetunnel 对接
 
-[grass3389/edgetunnel](https://github.com/grass3389/edgetunnel) 的 `custom`
-分支默认就拉本仓库的两个池，开箱即用。用自建 fork 时，在 Worker 变量里
+[grass3389/edgetunnel](https://github.com/grass3389/edgetunnel) 的 `main`
+分支默认就拉本仓库的全量池、纯净池和入口池，开箱即用。用自建 fork 时，在 Worker 变量里
 覆盖地址（Settings → Variables，或 `wrangler secret put`）：
 
 ```text
 PROXYIP_URL=https://raw.githubusercontent.com/<你的账号>/EDT-ONE/main/proxyip/proxyip.txt
+PURE_PROXYIP_URL=https://raw.githubusercontent.com/<你的账号>/EDT-ONE/main/proxyip/pure.txt
 BESTIP_URL=https://raw.githubusercontent.com/<你的账号>/EDT-ONE/main/Cloudflare/bestip.txt
 ```
 
